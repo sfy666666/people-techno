@@ -41,7 +41,6 @@
       "path": "pages/phone/list",
       "style": {
         "navigationBarTitleText": "更多机型",
-        "navigationStyle": "custom",
         "backgroundColor": "#000000",
         "navigationBarTextStyle": "white",
         "navigationBarBackgroundColor": "#000000"
@@ -51,7 +50,6 @@
       "path": "pages/phone/detail",
       "style": {
         "navigationBarTitleText": "机型详情",
-        "navigationStyle": "custom",
         "backgroundColor": "#000000",
         "navigationBarTextStyle": "white",
         "navigationBarBackgroundColor": "#000000"

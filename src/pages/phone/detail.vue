@@ -1,9 +1,9 @@
 <template>
   <view class="phone-detail-page">
-    <!-- 状态栏占位 -->
-    <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
+    <!-- 状态栏占位（fixed nav 下方留空） -->
+    <!-- <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view> -->
 
-    <!-- Hero 区 -->
+    <!-- Hero 区（被 fixed nav 遮住，用 padding-top 顶开） -->
     <view class="hero-section">
       <view class="hero-brand">{{ phone.brand }}</view>
       <view class="hero-name">{{ phone.name }}</view>
@@ -14,13 +14,8 @@
       </view>
     </view>
 
-    <!-- 吸顶头部 -->
-    <view class="sticky-header" :class="{ 'is-sticky': isSticky }">
-      <view class="nav-bar">
-        <view class="nav-back" @tap="goBack"><text>‹</text></view>
-        <view class="nav-title">{{ phone.name }}</view>
-        <view class="nav-action" @tap="refreshData"><text>↻</text></view>
-      </view>
+    <!-- 吸顶 Tab 栏（在 fixed nav 下方） -->
+    <view class="sticky-tabs" :class="{ 'is-sticky': isSticky }">
       <scroll-view scroll-x class="tabs-scroll" :show-scrollbar="false">
         <view class="tabs-container">
           <view
@@ -129,7 +124,8 @@
         <text class="action-icon">⚖️</text>
         <text class="action-label">对比</text>
       </view>
-      <view class="bottom-btn" @tap="onBuy"><text>¥{{ phone.price }} 购买</text></view>
+      <!-- <view class="bottom-btn" @tap="onBuy"><text>{{ phone.name }} </text></view> -->
+      <view class="bottom-btn"><text>{{ phone.name }} </text></view>
     </view>
   </view>
 </template>
@@ -142,6 +138,7 @@ export default {
   setup() {
     const statusBarHeight = ref(20)
     const isSticky = ref(false)
+    const isScrolled = ref(false)
     const activeTab = ref('basic')
     const isCollected = ref(false)
 
@@ -221,13 +218,18 @@ export default {
     // 其他参数
     const otherItems = [
       { label: '重量', value: '223g' },
+      { label: '厚度', value: '8.49mm' },
       { label: '充电', value: '100W 有线 / 50W 无线' },
       { label: '主摄', value: '5000W 一英寸主摄' },
       { label: '防水', value: 'IP68/69' },
       { label: '系统', value: 'ColorOS 16 (Android 16)' },
       { label: '解锁方式', value: '超声波指纹 + 3D 人脸' },
       { label: '马达', value: 'X 轴线性马达' },
-      { label: '扬声器', value: '立体声双扬声器' }
+      { label: '扬声器', value: '立体声双扬声器' },
+      { label: '红外', value: '支持' },
+      { label: 'NFC', value: '支持' },
+      { label: '中框材质', value: '铝合金' },
+      { label: '后盖材质', value: '玻璃' },
     ]
 
     onLoad((options = {}) => {
@@ -249,10 +251,11 @@ export default {
     // 页面滚动：吸顶 + Tab 联动
     onPageScroll((e) => {
       const scrollTop = e.scrollTop || 0
-      isSticky.value = scrollTop > 10
+      isSticky.value = scrollTop > 5
+      isScrolled.value = scrollTop > 60
 
-      // 根据滚动位置更新 activeTab（静态计算，无需 createSelectorQuery）
-      const sectionOffsets = [0, 580, 1100, 1550, 1950, 2350]
+      // Hero区 padding-top=160rpx 约=80px
+      const sectionOffsets = [350, 660, 1180, 1630, 2030, 2430]
       const sectionIds = ['basic', 'game', 'cpu', 'battery', 'screen', 'other']
       for (let i = sectionOffsets.length - 1; i >= 0; i--) {
         if (scrollTop >= sectionOffsets[i]) {
@@ -265,7 +268,7 @@ export default {
     // 点击 Tab，滚动到对应模块
     const switchTab = (id) => {
       activeTab.value = id
-      const targetMap = { basic: 0, game: 580, cpu: 1100, battery: 1550, screen: 1950, other: 2350 }
+      const targetMap = { basic: 350, game: 660, cpu: 1180, battery: 1630, screen: 2030, other: 2430 }
       const target = targetMap[id] || 0
       uni.pageScrollTo({ scrollTop: target, duration: 300 })
     }
@@ -296,6 +299,7 @@ export default {
     return {
       statusBarHeight,
       isSticky,
+      isScrolled,
       activeTab,
       isCollected,
       phone,
@@ -327,12 +331,28 @@ export default {
 
 .status-bar { width: 100%; background-color: #000000; }
 
+/* ========== 固定导航栏 ========== */
+.fixed-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 300;
+  background-color: rgba(0, 0, 0, 0.6);
+  transition: background-color 0.3s;
+}
+.fixed-nav.nav-blur {
+  background-color: rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(20rpx);
+  -webkit-backdrop-filter: blur(20rpx);
+}
+
 /* ========== Hero ========== */
 .hero-section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40rpx 30rpx 50rpx;
+  padding: 160rpx 30rpx 50rpx; /* 顶开 fixed nav + tabs 高度 */
   background: linear-gradient(180deg, #0a0a0a 0%, #000000 100%);
 }
 
@@ -358,19 +378,23 @@ export default {
   }
 }
 
-/* ========== 吸顶头部 ========== */
-.sticky-header {
-  position: sticky; top: 0; z-index: 100;
-  background-color: rgba(0,0,0,0.92);
-  backdrop-filter: blur(20rpx); -webkit-backdrop-filter: blur(20rpx);
+/* ========== 吸顶 Tab 栏 ========== */
+.sticky-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background-color: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(20rpx);
+  -webkit-backdrop-filter: blur(20rpx);
   transition: box-shadow 0.3s;
 }
-.sticky-header.is-sticky { box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.5); }
+.sticky-tabs.is-sticky {
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.5);
+}
 
 .nav-bar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 16rpx 30rpx;
-  border-bottom: 1rpx solid rgba(255,255,255,0.05);
 }
 .nav-back, .nav-action {
   width: 60rpx; height: 60rpx; display: flex; align-items: center; justify-content: center;

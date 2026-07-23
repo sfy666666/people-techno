@@ -10,10 +10,11 @@
         <text class="search-icon">🔍</text>
         <text class="search-placeholder">搜索机型</text>
       </view>
+      <view style="width:100rpx;"/>
     </view>
 
     <!-- 顶部轮播图 -->
-    <view class="banner-section">
+    <view class="banner-section" :style="{ marginTop: statusBarHeight + 120 + 'rpx' }">
       <swiper
         class="banner-swiper"
         :indicator-dots="true"
@@ -287,6 +288,11 @@ export default {
 .status-bar {
   width: 100%;
   background-color: #000000;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
 }
 
 .nav-bar {
@@ -295,6 +301,11 @@ export default {
   justify-content: space-between;
   padding: 20rpx 30rpx;
   background-color: #000000;
+  position: fixed;
+  top: 100rpx;
+  left: 0;
+  right: 0;
+  z-index: 1000;
 
   .nav-title {
     font-size: 32rpx;
@@ -309,7 +320,7 @@ export default {
     background-color: #1a1a1a;
     border-radius: 32rpx;
     padding: 12rpx 24rpx;
-    width: 280rpx;
+    width: 380rpx;
 
     .search-icon {
       font-size: 24rpx;

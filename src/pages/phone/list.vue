@@ -1,17 +1,7 @@
 <template>
   <view class="phone-list-page">
-    <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
+    <!-- <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view> -->
 
-    <!-- 自定义导航栏 -->
-    <view class="nav-bar">
-      <view class="nav-back" @tap="goBack">
-        <text>‹</text>
-      </view>
-      <view class="nav-title">更多机型</view>
-      <view class="nav-search" @tap="goSearch">
-        <text>🔍</text>
-      </view>
-    </view>
 
     <!-- 搜索框 -->
     <view class="search-bar">
@@ -302,6 +292,7 @@ export default {
     font-size: 32rpx;
     font-weight: 600;
     color: #ffffff;
+    text-align: center;
   }
 
   .nav-search {
