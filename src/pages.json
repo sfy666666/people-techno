@@ -1,0 +1,102 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^pt-(.*)": "@/components/pt-$1/pt-$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "百姓数码",
+        "navigationStyle": "custom",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/news/news",
+      "style": {
+        "navigationBarTitleText": "最新动态",
+        "navigationStyle": "custom",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000"
+      }
+    },
+    {
+      "path": "pages/about/about",
+      "style": {
+        "navigationBarTitleText": "关于",
+        "navigationStyle": "custom",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000"
+      }
+    },
+    {
+      "path": "pages/phone/list",
+      "style": {
+        "navigationBarTitleText": "更多机型",
+        "navigationStyle": "custom",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000"
+      }
+    },
+    {
+      "path": "pages/phone/detail",
+      "style": {
+        "navigationBarTitleText": "机型详情",
+        "navigationStyle": "custom",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000"
+      }
+    },
+    {
+      "path": "pages/category/category",
+      "style": {
+        "navigationBarTitleText": "分类",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "百姓数码",
+    "navigationBarBackgroundColor": "#000000",
+    "backgroundColor": "#000000"
+  },
+  "tabBar": {
+    "color": "#666666",
+    "selectedColor": "#4ade80",
+    "backgroundColor": "#0a0a0a",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/news/news",
+        "iconPath": "static/tabbar/news.png",
+        "selectedIconPath": "static/tabbar/news-active.png",
+        "text": "最新动态"
+      },
+      {
+        "pagePath": "pages/about/about",
+        "iconPath": "static/tabbar/about.png",
+        "selectedIconPath": "static/tabbar/about-active.png",
+        "text": "关于"
+      }
+    ]
+  }
+}
