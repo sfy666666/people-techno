@@ -1,5 +1,6 @@
 <template>
   <view class="news-page">
+    <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
     <view class="nav-bar">
       <view class="nav-title">热搜榜单</view>
     </view>
@@ -33,7 +34,7 @@
           v-for="item in rankList"
           :key="item.id"
           class="rank-row"
-          :class="{ 'top-three': item.rankNo <= 3 }"
+          :class="{ 'top-three': item.rankNo <= 3, 'has-detail': item.phoneId }"
           @tap="onItemTap(item)"
         >
           <!-- 排名数字 -->
@@ -52,6 +53,9 @@
             <text class="heat-icon">♨</text>
             <text class="heat-num">{{ formatHeat(item.heat) }}</text>
           </view>
+
+          <!-- 跳转箭头 (仅可跳转的) -->
+          <view v-if="item.phoneId" class="rank-arrow">›</view>
         </view>
 
         <view class="list-footer">
@@ -64,11 +68,12 @@
 
 <script>
 import { ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onShow ,onLoad} from '@dcloudio/uni-app'
 import { api } from '../../utils/request.js'
 
 export default {
   setup() {
+    const statusBarHeight = ref(20)
     const loading = ref(true)
     const currentTab = ref('today')
     const rankList = ref([])
@@ -78,12 +83,22 @@ export default {
       { id: 'week', label: '本周热搜' },
     ]
 
+    onLoad(() => {
+      try {
+        const sysInfo = uni.getSystemInfoSync()
+        statusBarHeight.value = sysInfo.statusBarHeight || 20
+      } catch (e) {
+        console.warn(e)
+      }
+    })
+
     const loadRank = async () => {
       loading.value = true
       try {
         const data = await api.getHotRank(currentTab.value)
         rankList.value = (data || []).map(x => ({
           id: x.id,
+          phoneId: x.phoneId,
           phoneName: x.phoneName,
           brand: x.brand,
           rankNo: x.rankNo,
@@ -113,7 +128,11 @@ export default {
     }
 
     const onItemTap = (item) => {
-      uni.showToast({ title: `${item.phoneName} · 热度${formatHeat(item.heat)}`, icon: 'none' })
+      if (item.phoneId) {
+        uni.navigateTo({ url: `/pages/phone/detail?id=${item.phoneId}` })
+      } else {
+        uni.showToast({ title: `${item.phoneName} 详情即将上线`, icon: 'none' })
+      }
     }
 
     onShow(() => {
@@ -121,6 +140,7 @@ export default {
     })
 
     return {
+      statusBarHeight,
       loading,
       currentTab,
       tabs,
@@ -136,6 +156,11 @@ export default {
 <style lang="scss" scoped>
 .news-page {
   min-height: 100vh;
+  background-color: #000000;
+}
+
+.status-bar {
+  width: 100%;
   background-color: #000000;
 }
 
@@ -184,6 +209,18 @@ export default {
   border-bottom: 1rpx solid #1a1a1a;
   transition: background-color 0.2s;
   &:active { background-color: #0a0a0a; }
+}
+
+.rank-arrow {
+  flex-shrink: 0;
+  margin-left: 12rpx;
+  font-size: 32rpx; line-height: 1;
+  color: #555555;
+  font-weight: 300;
+}
+
+.has-detail {
+  .rank-name { color: #ffffff; }
 }
 
 .rank-no {
