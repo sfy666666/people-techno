@@ -1,6 +1,6 @@
 <template>
   <view class="home-page">
-    <!-- 状态栏占位（自定义导航栏时使用） -->
+    <!-- 状态栏占位 -->
     <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
 
     <!-- 顶部导航栏 -->
@@ -15,7 +15,12 @@
 
     <!-- 顶部轮播图 -->
     <view class="banner-section" :style="{ marginTop: statusBarHeight + 120 + 'rpx' }">
+      <!-- 加载骨架屏 -->
+      <view v-if="loading && bannerList.length === 0" class="banner-skeleton">
+        <view class="skeleton-banner"/>
+      </view>
       <swiper
+        v-else
         class="banner-swiper"
         :indicator-dots="true"
         :autoplay="true"
@@ -25,7 +30,7 @@
         indicator-color="rgba(255,255,255,0.4)"
         indicator-active-color="#4ade80"
       >
-        <swiper-item v-for="(item, index) in bannerList" :key="index" @tap="onBannerTap(item)">
+        <swiper-item v-for="item in bannerList" :key="item.id" @tap="onBannerTap(item)">
           <view class="banner-item" :style="{ background: item.bgGradient }">
             <view class="banner-content">
               <view class="banner-text">
@@ -52,8 +57,8 @@
     <view class="grid-section">
       <view class="grid-container">
         <view
-          v-for="(item, index) in gridList"
-          :key="index"
+          v-for="item in gridList"
+          :key="item.id"
           class="grid-item"
           @tap="onGridTap(item)"
         >
@@ -78,13 +83,25 @@
         </view>
       </view>
 
+      <!-- 加载骨架屏 -->
+      <view v-if="loading && phoneList.length === 0" class="phone-list">
+        <view v-for="i in 4" :key="i" class="phone-card skeleton-card">
+          <view class="skeleton-box" style="width:100rpx;height:130rpx;border-radius:16rpx"/>
+          <view class="phone-info">
+            <view class="skeleton-line" style="width:60%;height:30rpx"/>
+            <view class="skeleton-line" style="width:40%;height:22rpx;margin-top:12rpx"/>
+            <view class="skeleton-line" style="width:80%;height:20rpx;margin-top:12rpx"/>
+          </view>
+        </view>
+      </view>
+
       <!-- 卡片列表 -->
-      <view class="phone-list">
+      <view v-else class="phone-list">
         <view
-          v-for="(phone, idx) in phoneList"
+          v-for="phone in phoneList"
           :key="phone.id"
           class="phone-card"
-          :style="{ background: phone.bgColor }"
+          :style="{ background: phone.bgColor || phone.bgGradient }"
           @tap="goPhoneDetail(phone)"
         >
           <view class="phone-image-wrap">
@@ -120,101 +137,77 @@
 <script>
 import { ref } from 'vue'
 import { onLoad, onShow, onPullDownRefresh } from '@dcloudio/uni-app'
+import { api } from '../../utils/request.js'
 
 export default {
   setup() {
     const statusBarHeight = ref(20)
-    const bannerList = ref([
-      {
-        id: 1,
-        brand: 'OPPO',
-        model: 'Find X9 Ultra',
-        price: 7499,
-        tagline: '小白测评 数据库',
-        score: '5.0',
-        scoreLabel: '数据库',
-        bgGradient: 'linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%)',
-        phoneColor: 'linear-gradient(135deg, #4a3a2a 0%, #2a1a1a 100%)',
-        link: '/pages/phone/detail'
-      },
-      {
-        id: 2,
-        brand: 'HUAWEI',
-        model: 'Mate 70 Pro+',
-        price: 7999,
-        tagline: '麒麟 9100 旗舰芯',
-        score: '4.9',
-        scoreLabel: '数据库',
-        bgGradient: 'linear-gradient(135deg, #1a2a3a 0%, #0a1a2a 100%)',
-        phoneColor: 'linear-gradient(135deg, #2a3a4a 0%, #1a2a3a 100%)',
-        link: '/pages/phone/detail'
-      },
-      {
-        id: 3,
-        brand: 'Xiaomi',
-        model: '15 Ultra',
-        price: 6499,
-        tagline: '徕卡四摄 影像旗舰',
-        score: '4.8',
-        scoreLabel: '数据库',
-        bgGradient: 'linear-gradient(135deg, #2a1a1a 0%, #1a0a0a 100%)',
-        phoneColor: 'linear-gradient(135deg, #1a1a1a 0%, #000000 100%)',
-        link: '/pages/phone/detail'
-      }
-    ])
+    const loading = ref(true)
+    const bannerList = ref([])
+    const phoneList = ref([])
 
     const gridList = ref([
-      { id: 'perf', label: '综合性能', icon: '🚀', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category' },
-      { id: 'battery', label: '续航', icon: '🔋', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/category/category' },
-      { id: 'charge', label: '充电 屏幕', icon: '⚡', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category' },
+      { id: 'perf', label: '综合性能', icon: '🚀', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'perf' },
+      { id: 'battery', label: '续航', icon: '🔋', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/category/category', type: 'battery' },
+      { id: 'charge', label: '充电 屏幕', icon: '⚡', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'screen' },
       { id: 'phone', label: '机型', icon: '📱', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/phone/list' },
-      { id: 'cpu', label: '处理器性能', icon: '🧠', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/category/category' },
-      { id: 'flash', label: '闪小白', icon: '⚙️', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category' }
+      { id: 'cpu', label: '处理器性能', icon: '🧠', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/category/category', type: 'cpu' },
+      { id: 'flash', label: '闪小白', icon: '⚙️', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'flash' }
     ])
 
-    const phoneList = ref([
-      {
-        id: 1,
-        name: 'REDMI K90 至尊版',
-        brand: 'REDMI',
-        tags: ['天玑9400+', '5500mAh', 'IP68'],
-        bgColor: 'linear-gradient(135deg, #0d2e2e 0%, #1a4040 100%)',
-        imageColor: 'linear-gradient(135deg, #2a4a4a 0%, #1a3030 100%)'
-      },
-      {
-        id: 2,
-        name: '荣耀 X80 Pro Max',
-        brand: 'HONOR',
-        tags: ['骁龙8 Gen4', '6000mAh', '100W'],
-        bgColor: 'linear-gradient(135deg, #1a2e1a 0%, #2a4a2a 100%)',
-        imageColor: 'linear-gradient(135deg, #3a4a3a 0%, #1a2a1a 100%)'
-      },
-      {
-        id: 3,
-        name: 'iQOO Neo11 Pro',
-        brand: 'iQOO',
-        tags: ['天玑9300+', '5000mAh', '120W'],
-        bgColor: 'linear-gradient(135deg, #2e1a2e 0%, #4a2a4a 100%)',
-        imageColor: 'linear-gradient(135deg, #4a3a4a 0%, #2a1a2a 100%)'
-      },
-      {
-        id: 4,
-        name: 'realme GT7 Pro',
-        brand: 'realme',
-        tags: ['骁龙8 Gen4', '5800mAh', '100W'],
-        bgColor: 'linear-gradient(135deg, #1a1a2e 0%, #2a2a4a 100%)',
-        imageColor: 'linear-gradient(135deg, #3a3a4a 0%, #1a1a2a 100%)'
+    // 加载首页数据
+    const loadHomeData = async () => {
+      loading.value = true
+      try {
+        const data = await api.getHome()
+        // 轮播图
+        bannerList.value = (data.banners || []).map(b => ({
+          id: b.id,
+          brand: b.brand,
+          model: b.model,
+          price: b.price,
+          tagline: b.tagline || '',
+          score: b.score || '',
+          scoreLabel: b.scoreLabel || '评分',
+          bgGradient: b.bgGradient || 'linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%)',
+          phoneColor: b.phoneColor || 'linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%)',
+          phoneId: b.phoneId,
+        }))
+        // 机型卡片
+        phoneList.value = (data.phoneList || []).map(p => {
+          let tags = []
+          if (Array.isArray(p.tags)) {
+            tags = p.tags
+          } else if (typeof p.tags === 'string' && p.tags) {
+            tags = p.tags.split(',').filter(Boolean)
+          }
+          return {
+            id: p.id,
+            name: p.name,
+            brand: p.brand,
+            bgColor: p.bgColor || p.bgGradient || '#1a1a1a',
+            imageColor: p.imageColor || '#2a2a2a',
+            score: p.score || '',
+            scoreLabel: p.scoreLabel || '',
+            tags,
+          }
+        })
+      } catch (e) {
+        console.error('加载首页数据失败:', e)
+        uni.showToast({ title: '加载失败，请下拉刷新', icon: 'none', duration: 2000 })
+      } finally {
+        loading.value = false
       }
-    ])
+    }
 
     onLoad(() => {
-      // 获取系统信息
       try {
         const sysInfo = uni.getSystemInfoSync()
         statusBarHeight.value = sysInfo.statusBarHeight || 20
       } catch (e) {
         console.warn('获取系统信息失败:', e)
       }
+      loadHomeData()
     })
 
     onShow(() => {
@@ -222,26 +215,27 @@ export default {
     })
 
     onPullDownRefresh(() => {
-      console.log('下拉刷新')
-      setTimeout(() => {
+      loadHomeData().finally(() => {
         uni.stopPullDownRefresh()
-        uni.showToast({ title: '已刷新', icon: 'success', duration: 1500 })
-      }, 800)
+      })
     })
 
     // 事件处理
     const onBannerTap = (item) => {
       if (!item) return
-      // 跳转到详情页
+      const id = item.phoneId || item.id
       uni.navigateTo({
-        url: `/pages/phone/detail?id=${item.id}&name=${encodeURIComponent(item.model)}&brand=${encodeURIComponent(item.brand)}&price=${item.price || 0}`
+        url: `/pages/phone/detail?id=${id}&name=${encodeURIComponent(item.model)}&brand=${encodeURIComponent(item.brand)}&price=${item.price || 0}`
       })
     }
 
     const onGridTap = (item) => {
       if (!item) return
       if (item.path) {
-        uni.navigateTo({ url: item.path })
+        const query = item.type
+          ? `?type=${item.type}&title=${encodeURIComponent(item.label)}&icon=${encodeURIComponent(item.icon)}`
+          : ''
+        uni.navigateTo({ url: item.path + query })
       } else {
         uni.showToast({ title: `进入 ${item.label}`, icon: 'none' })
       }
@@ -259,12 +253,12 @@ export default {
     }
 
     const goSearch = () => {
-      // uni.showToast({ title: '搜索功能开发中', icon: 'none' })
       uni.navigateTo({ url: '/pages/phone/list' })
     }
 
     return {
       statusBarHeight,
+      loading,
       bannerList,
       gridList,
       phoneList,
@@ -272,7 +266,7 @@ export default {
       onGridTap,
       goMorePhone,
       goPhoneDetail,
-      goSearch
+      goSearch,
     }
   }
 }
@@ -334,7 +328,6 @@ export default {
   }
 }
 
-/* 轮播图 */
 .banner-section {
   padding: 20rpx 30rpx 10rpx;
 }
@@ -389,15 +382,12 @@ export default {
 }
 
 .banner-score {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   background-color: rgba(255, 107, 53, 0.2);
   border: 1rpx solid rgba(255, 107, 53, 0.4);
   border-radius: 30rpx;
   padding: 8rpx 20rpx;
-  align-self: flex-start;
-  display: inline-flex;
-  width: auto;
 
   .score-label {
     font-size: 22rpx;
@@ -442,7 +432,6 @@ export default {
   }
 }
 
-/* 3x2 网格菜单 */
 .grid-section {
   padding: 30rpx 20rpx;
   background-color: #000000;
@@ -488,7 +477,6 @@ export default {
   text-align: center;
 }
 
-/* 最新数据更新区域 */
 .data-section {
   padding: 20rpx 30rpx 0;
 }
@@ -533,7 +521,6 @@ export default {
   }
 }
 
-/* 卡片列表 */
 .phone-list {
   display: flex;
   flex-direction: column;
@@ -640,5 +627,32 @@ export default {
 
 .safe-bottom {
   height: 40rpx;
+}
+
+/* ====== 骨架屏 ====== */
+.skeleton-banner {
+  width: 100%;
+  height: 380rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.skeleton-card {
+  pointer-events: none;
+}
+
+.skeleton-box,
+.skeleton-line {
+  background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8rpx;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 </style>

@@ -35,7 +35,10 @@
         },
         "usingComponents" : true,
         "permission" : {},
-        "lazyCodeLoading" : "requiredComponents"
+        "lazyCodeLoading" : "requiredComponents",
+        "networkTimeout" : {
+            "request" : 15000
+        }
     },
     "h5" : {
         "title" : "百姓数码",

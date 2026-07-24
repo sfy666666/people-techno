@@ -1,21 +1,28 @@
 <template>
   <view class="phone-detail-page">
-    <!-- 状态栏占位（fixed nav 下方留空） -->
-    <!-- <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view> -->
+    <!-- 加载状态 -->
+    <view v-if="loading" class="loading-wrap">
+      <text class="loading-text">加载中...</text>
+    </view>
 
-    <!-- Hero 区（被 fixed nav 遮住，用 padding-top 顶开） -->
-    <view class="hero-section">
+    <!-- Hero 区 -->
+    <view class="hero-section" :style="{ paddingTop: (statusBarHeight + 160) + 'rpx' }">
       <view class="hero-brand">{{ phone.brand }}</view>
       <view class="hero-name">{{ phone.name }}</view>
       <view class="hero-phone-wrap">
-        <view class="hero-phone" :style="{ background: phone.imageColor }">
+        <view class="hero-phone" :style="{ background: phone.imageColor || '#2a2a2a' }">
           <view class="phone-camera-large"></view>
         </view>
       </view>
     </view>
 
-    <!-- 吸顶 Tab 栏（在 fixed nav 下方） -->
+    <!-- 吸顶 Tab 栏 -->
     <view class="sticky-tabs" :class="{ 'is-sticky': isSticky }">
+      <view class="nav-bar">
+        <view class="nav-back" @tap="goBack">‹</view>
+        <view class="nav-title">{{ phone.name }}</view>
+        <view class="nav-action" @tap="refreshData">↻</view>
+      </view>
       <scroll-view scroll-x class="tabs-scroll" :show-scrollbar="false">
         <view class="tabs-container">
           <view
@@ -33,37 +40,42 @@
       </scroll-view>
     </view>
 
-    <!-- 各模块内容（使用 :id 锚点，点击 Tab 时滚动到此处） -->
+    <!-- 基础数据 -->
     <view class="detail-section" id="section-basic">
       <view class="section-title"><text class="title-icon">📋</text><text>基础数据</text></view>
       <view class="basic-grid">
         <view v-for="item in basicItems" :key="item.label" class="basic-item">
           <view class="basic-label">{{ item.label }}</view>
-          <view class="basic-value" :class="{ price: item.label === '起始价格' }">{{ item.value }}</view>
+          <view class="basic-value" :class="{ price: item.highlight }">{{ item.value }}</view>
         </view>
       </view>
     </view>
 
+    <!-- 游戏测试 -->
     <view class="detail-section" id="section-game">
       <view class="section-title"><text class="title-icon">🎮</text><text>游戏测试</text></view>
-      <view v-for="g in gameTests" :key="g.name" class="game-item">
+      <view v-for="(g, idx) in gameTests" :key="idx" class="game-item">
         <view class="game-header">
           <text class="game-name">{{ g.name }}</text>
           <text class="game-fps">{{ g.avgFps }} fps</text>
         </view>
-        <view class="game-meta"><text>{{ g.setting }}</text><text>功耗 {{ g.power }}</text></view>
+        <view class="game-meta">
+          <text>{{ g.settings }}</text>
+          <text>功耗 {{ g.power }}W</text>
+        </view>
         <view class="game-bar">
           <view class="game-bar-bg">
-            <view class="game-bar-fill" :style="{ width: g.score + '%', background: g.color }"></view>
+            <view class="game-bar-fill" :style="{ width: g.progress + '%', background: g.color }"></view>
           </view>
-          <text class="game-score">{{ g.score }}%</text>
+          <text class="game-score">{{ g.progress }}%</text>
         </view>
       </view>
     </view>
 
+    <!-- 处理器 -->
     <view class="detail-section" id="section-cpu">
       <view class="section-title"><text class="title-icon">🧠</text><text>处理器性能</text></view>
-      <view v-for="b in benchmarks" :key="b.name" class="bench-item">
+      <view v-for="(b, idx) in benchmarks" :key="idx" class="bench-item">
         <view class="bench-header">
           <text>{{ b.name }}</text>
           <text class="bench-score">{{ b.score }}</text>
@@ -79,13 +91,14 @@
       </view>
     </view>
 
+    <!-- 续航 -->
     <view class="detail-section" id="section-battery">
       <view class="section-title"><text class="title-icon">🔋</text><text>续航测试</text></view>
       <view class="battery-result">
-        <view class="battery-score-num">5.0</view>
+        <view class="battery-score-num">{{ batteryScore }}</view>
         <view class="battery-score-tag">小白数据库续航评分</view>
       </view>
-      <view v-for="b in batteryTests" :key="b.name" class="battery-row">
+      <view v-for="(b, idx) in batteryTests" :key="idx" class="battery-row">
         <view class="battery-icon">{{ b.icon }}</view>
         <view class="battery-info">
           <text class="battery-name">{{ b.name }}</text>
@@ -94,19 +107,21 @@
       </view>
     </view>
 
+    <!-- 屏幕 -->
     <view class="detail-section" id="section-screen">
       <view class="section-title"><text class="title-icon">📱</text><text>屏幕</text></view>
       <view class="screen-grid">
-        <view v-for="s in screenItems" :key="s.label" class="screen-item">
+        <view v-for="(s, idx) in screenItems" :key="idx" class="screen-item">
           <text class="screen-label">{{ s.label }}</text>
           <text class="screen-value">{{ s.value }}</text>
         </view>
       </view>
     </view>
 
+    <!-- 其他 -->
     <view class="detail-section" id="section-other">
       <view class="section-title"><text class="title-icon">💡</text><text>其他</text></view>
-      <view v-for="o in otherItems" :key="o.label" class="other-row">
+      <view v-for="(o, idx) in otherItems" :key="idx" class="other-row">
         <text class="other-label">{{ o.label }}</text>
         <text class="other-value">{{ o.value }}</text>
       </view>
@@ -124,15 +139,17 @@
         <text class="action-icon">⚖️</text>
         <text class="action-label">对比</text>
       </view>
-      <!-- <view class="bottom-btn" @tap="onBuy"><text>{{ phone.name }} </text></view> -->
-      <view class="bottom-btn"><text>{{ phone.name }} </text></view>
+      <view class="bottom-btn" @tap="onBuy">
+        <text>{{ phone.name }} </text>
+      </view>
     </view>
   </view>
 </template>
 
 <script>
-import { ref, reactive } from 'vue'
+import { ref } from 'vue'
 import { onLoad, onPageScroll } from '@dcloudio/uni-app'
+import { api } from '../../utils/request.js'
 
 export default {
   setup() {
@@ -141,146 +158,176 @@ export default {
     const isScrolled = ref(false)
     const activeTab = ref('basic')
     const isCollected = ref(false)
+    const loading = ref(false)
+    const batteryScore = ref('5.0')
 
-    const phone = reactive({
+    const phone = ref({
       id: 1,
-      name: 'OPPO Find X9 Ultra',
-      brand: 'OPPO',
-      price: 7499,
-      imageColor: 'linear-gradient(135deg, #1a1a1a 0%, #2a1a0a 100%)'
+      name: '',
+      brand: '',
+      price: 0,
+      imageColor: '#2a2a2a',
     })
 
-    // Tab 列表
     const tabs = [
       { id: 'basic', label: '基础数据', icon: '📋' },
       { id: 'game', label: '游戏', icon: '🎮' },
       { id: 'cpu', label: '处理器', icon: '🧠' },
       { id: 'battery', label: '续航', icon: '🔋' },
       { id: 'screen', label: '屏幕', icon: '📱' },
-      { id: 'other', label: '其他', icon: '💡' }
+      { id: 'other', label: '其他', icon: '💡' },
     ]
 
-    // 基础数据
-    const basicItems = [
-      { label: '测试机型', value: 'OPPO Find X9 Ultra' },
-      { label: '上市时间', value: '2026-04-21' },
-      { label: '处理器', value: '骁龙8 Elite Gen5' },
-      { label: '内存组合', value: '16G+1T' },
-      { label: '起始价格', value: '¥7499' },
-      { label: '测试版本', value: 'PMA120.11.A.03' },
-      { label: '电池容量', value: '7050mAh' },
-      { label: '屏幕尺寸', value: '6.82"' }
-    ]
+    const basicItems = ref([])
+    const gameTests = ref([])
+    const benchmarks = ref([])
+    const cpuSummary = ref([
+      { label: '综合性能', value: '—', highlight: true },
+      { label: '能效比', value: '—', highlight: false },
+      { label: '发热控制', value: '—', highlight: false },
+    ])
+    const batteryTests = ref([])
+    const screenItems = ref([])
+    const otherItems = ref([])
 
-    // 游戏测试
-    const gameTests = [
-      { name: '原神 (须弥)', setting: '极高画质 60帧', avgFps: '59.6', power: '5.2W', score: 95, color: 'linear-gradient(90deg, #4ade80, #22c55e)' },
-      { name: '王者荣耀', setting: '极致画质 120帧', avgFps: '119.8', power: '4.1W', score: 98, color: 'linear-gradient(90deg, #4ade80, #16a34a)' },
-      { name: '和平精英', setting: 'HDR 90帧', avgFps: '89.4', power: '4.5W', score: 92, color: 'linear-gradient(90deg, #facc15, #eab308)' },
-      { name: '崩坏：星穹铁道', setting: '高画质 60帧', avgFps: '58.3', power: '6.0W', score: 88, color: 'linear-gradient(90deg, #facc15, #ca8a04)' },
-      { name: '逆水寒手游', setting: '高画质 60帧', avgFps: '59.1', power: '5.6W', score: 90, color: 'linear-gradient(90deg, #4ade80, #16a34a)' }
-    ]
+    // 加载详情数据
+    const loadDetail = async (id) => {
+      loading.value = true
+      try {
+        const data = await api.getPhoneDetail(id)
+        // 基本信息
+        phone.value = {
+          id: data.id,
+          name: data.name || '',
+          brand: data.brand || '',
+          price: data.price || 0,
+          imageColor: data.imageColor || '#2a2a2a',
+        }
 
-    // 处理器跑分
-    const benchmarks = [
-      { name: '安兔兔 V11 综合', score: '2,165,000', percent: 92, detail: '领先 92% 设备' },
-      { name: 'GeekBench 6 单核', score: '2,650', percent: 88, detail: '多任务性能优秀' },
-      { name: 'GeekBench 6 多核', score: '7,150', percent: 90, detail: '并行计算强劲' },
-      { name: '3DMark Wild Life', score: '18,200', percent: 85, detail: 'GPU 渲染能力出色' },
-      { name: 'AI Bench Mark', score: '3,820', percent: 87, detail: 'AI 算力突出' }
-    ]
+        // 动态设置导航栏标题为手机名
+        if (data.name) {
+          uni.setNavigationBarTitle({ title: data.name })
+        }
 
-    const cpuSummary = [
-      { label: '综合性能', value: '92', highlight: true },
-      { label: '能效比', value: '优秀', highlight: false },
-      { label: '发热控制', value: '良好', highlight: false }
-    ]
+        // 基础数据
+        basicItems.value = (data.basicItems || []).map(item => ({
+          label: item.label || '',
+          value: item.value || '—',
+          highlight: item.highlight || false,
+        }))
 
-    // 续航
-    const batteryTests = [
-      { icon: '🎮', name: '游戏 (原神)', duration: '5.2 小时' },
-      { icon: '📺', name: '视频播放', duration: '14.5 小时' },
-      { icon: '🌐', name: '网页浏览', duration: '12.8 小时' },
-      { icon: '📞', name: '语音通话', duration: '32 小时' },
-      { icon: '⏱️', name: '待机电耗', duration: '1.2%/天' }
-    ]
+        // 游戏测试
+        const gameColors = [
+          'linear-gradient(90deg, #4ade80, #22c55e)',
+          'linear-gradient(90deg, #4ade80, #16a34a)',
+          'linear-gradient(90deg, #facc15, #eab308)',
+          'linear-gradient(90deg, #facc15, #ca8a04)',
+          'linear-gradient(90deg, #4ade80, #16a34a)',
+        ]
+        gameTests.value = (data.gameTests || []).map((g, idx) => {
+          const maxFps = 120
+          const fps = parseFloat(g.avgFps) || 0
+          const progress = Math.min(Math.round((fps / maxFps) * 100), 100)
+          return {
+            name: g.gameName || g.name || '',
+            avgFps: fps.toFixed(1),
+            settings: g.settings || '',
+            power: parseFloat(g.power || 0).toFixed(1),
+            progress,
+            color: gameColors[idx % gameColors.length],
+          }
+        })
 
-    // 屏幕参数
-    const screenItems = [
-      { label: '分辨率', value: '3168×1440 (2K+)' },
-      { label: '刷新率', value: '1-120Hz LTPO' },
-      { label: '峰值亮度', value: '4500 nit' },
-      { label: '触控采样', value: '480Hz' },
-      { label: 'PWM 调光', value: '2160Hz 高频' },
-      { label: '色域', value: 'DCI-P3 100%' }
-    ]
+        // 处理器跑分
+        benchmarks.value = (data.benchmarks || []).map(b => ({
+          name: b.name || '',
+          score: typeof b.score === 'number' ? b.score.toLocaleString() : (b.score || '—'),
+          percent: b.percentile || b.percent || 0,
+          detail: `领先 ${b.percentile || b.percent || 0}% 设备`,
+        }))
 
-    // 其他参数
-    const otherItems = [
-      { label: '重量', value: '223g' },
-      { label: '厚度', value: '8.49mm' },
-      { label: '充电', value: '100W 有线 / 50W 无线' },
-      { label: '主摄', value: '5000W 一英寸主摄' },
-      { label: '防水', value: 'IP68/69' },
-      { label: '系统', value: 'ColorOS 16 (Android 16)' },
-      { label: '解锁方式', value: '超声波指纹 + 3D 人脸' },
-      { label: '马达', value: 'X 轴线性马达' },
-      { label: '扬声器', value: '立体声双扬声器' },
-      { label: '红外', value: '支持' },
-      { label: 'NFC', value: '支持' },
-      { label: '中框材质', value: '铝合金' },
-      { label: '后盖材质', value: '玻璃' },
-    ]
+        // 更新 CPU 综合评分
+        if (benchmarks.value.length > 0) {
+          const avg = benchmarks.value.reduce((sum, b) => sum + (b.percent || 0), 0) / benchmarks.value.length
+          cpuSummary.value = [
+            { label: '综合性能', value: Math.round(avg), highlight: true },
+            { label: '能效比', value: avg >= 90 ? '优秀' : avg >= 80 ? '良好' : '一般', highlight: false },
+            { label: '发热控制', value: avg >= 85 ? '良好' : '一般', highlight: false },
+          ]
+        }
+
+        // 续航（后端字段：scene, duration）
+        batteryTests.value = (data.batteryTests || []).map((b, idx) => ({
+          name: b.scene || b.name || '',
+          duration: b.duration || '—',
+          icon: ['🎮', '📺', '🌐', '📞', '⏱️'][idx % 5],
+        }))
+        batteryScore.value = data.batteryScore || data.score || '5.0'
+
+        // 屏幕（后端字段：label, value）
+        screenItems.value = (data.screenItems || []).map(s => ({
+          label: s.label || '',
+          value: s.value || '—',
+        }))
+
+        // 其他（后端字段：label, value）
+        otherItems.value = (data.otherItems || []).map(o => ({
+          label: o.label || '',
+          value: o.value || '—',
+        }))
+
+      } catch (e) {
+        console.error('加载机型详情失败:', e)
+        uni.showToast({ title: '加载失败，请下拉刷新', icon: 'none' })
+      } finally {
+        loading.value = false
+      }
+    }
 
     onLoad((options = {}) => {
-      // 读取状态栏高度
       try {
         const sysInfo = uni.getSystemInfoSync()
         statusBarHeight.value = sysInfo.statusBarHeight || 20
-      } catch (e) {
-        console.warn(e)
-      }
+      } catch (e) { /* ignore */ }
 
-      // 接收跳转参数
-      if (options.id) phone.id = Number(options.id)
-      if (options.name) phone.name = decodeURIComponent(options.name)
-      if (options.brand) phone.brand = decodeURIComponent(options.brand)
-      if (options.price) phone.price = Number(options.price)
+      if (options.id) {
+        phone.value.id = Number(options.id)
+        loadDetail(phone.value.id)
+      }
+      if (options.name) {
+        const name = decodeURIComponent(options.name)
+        phone.value.name = name
+        uni.setNavigationBarTitle({ title: name })
+      }
+      if (options.brand) phone.value.brand = decodeURIComponent(options.brand)
+      if (options.price) phone.value.price = Number(options.price)
     })
 
-    // 页面滚动：吸顶 + Tab 联动
     onPageScroll((e) => {
       const scrollTop = e.scrollTop || 0
       isSticky.value = scrollTop > 5
       isScrolled.value = scrollTop > 60
-
-      // Hero区 padding-top=160rpx 约=80px
-      const sectionOffsets = [350, 660, 1180, 1630, 2030, 2430]
-      const sectionIds = ['basic', 'game', 'cpu', 'battery', 'screen', 'other']
-      for (let i = sectionOffsets.length - 1; i >= 0; i--) {
-        if (scrollTop >= sectionOffsets[i]) {
-          activeTab.value = sectionIds[i]
-          break
-        }
+      const offsets = [350, 660, 1180, 1630, 2030, 2430]
+      const ids = ['basic', 'game', 'cpu', 'battery', 'screen', 'other']
+      for (let i = offsets.length - 1; i >= 0; i--) {
+        if (scrollTop >= offsets[i]) { activeTab.value = ids[i]; break }
       }
     })
 
-    // 点击 Tab，滚动到对应模块
     const switchTab = (id) => {
       activeTab.value = id
-      const targetMap = { basic: 350, game: 660, cpu: 1180, battery: 1630, screen: 2030, other: 2430 }
-      const target = targetMap[id] || 0
-      uni.pageScrollTo({ scrollTop: target, duration: 300 })
+      const map = { basic: 350, game: 660, cpu: 1180, battery: 1630, screen: 2030, other: 2430 }
+      uni.pageScrollTo({ scrollTop: map[id] || 0, duration: 300 })
     }
 
     const goBack = () => { uni.navigateBack() }
 
     const refreshData = () => {
-      uni.showLoading({ title: '数据更新中...' })
-      setTimeout(() => {
+      uni.showLoading({ title: '刷新中...' })
+      loadDetail(phone.value.id).finally(() => {
         uni.hideLoading()
         uni.showToast({ title: '已是最新数据', icon: 'success' })
-      }, 1000)
+      })
     }
 
     const toggleCollect = () => {
@@ -289,7 +336,7 @@ export default {
     }
 
     const onCompare = () => {
-      uni.showToast({ title: '请选择对比机型', icon: 'none' })
+      uni.showToast({ title: '对比功能开发中', icon: 'none' })
     }
 
     const onBuy = () => {
@@ -298,10 +345,12 @@ export default {
 
     return {
       statusBarHeight,
+      loading,
       isSticky,
       isScrolled,
       activeTab,
       isCollected,
+      batteryScore,
       phone,
       tabs,
       basicItems,
@@ -316,7 +365,7 @@ export default {
       refreshData,
       toggleCollect,
       onCompare,
-      onBuy
+      onBuy,
     }
   }
 }
@@ -329,33 +378,19 @@ export default {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.status-bar { width: 100%; background-color: #000000; }
-
-/* ========== 固定导航栏 ========== */
-.fixed-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 300;
-  background-color: rgba(0, 0, 0, 0.6);
-  transition: background-color 0.3s;
-}
-.fixed-nav.nav-blur {
-  background-color: rgba(0, 0, 0, 0.95);
-  backdrop-filter: blur(20rpx);
-  -webkit-backdrop-filter: blur(20rpx);
+.loading-wrap {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #000; z-index: 999;
+  display: flex; align-items: center; justify-content: center;
+  .loading-text { font-size: 28rpx; color: #999; }
 }
 
 /* ========== Hero ========== */
 .hero-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 160rpx 30rpx 50rpx; /* 顶开 fixed nav + tabs 高度 */
+  display: flex; flex-direction: column; align-items: center;
+  padding-bottom: 50rpx;
   background: linear-gradient(180deg, #0a0a0a 0%, #000000 100%);
 }
-
 .hero-brand { font-size: 26rpx; color: rgba(255,255,255,0.5); letter-spacing: 4rpx; margin-bottom: 12rpx; }
 .hero-name { font-size: 40rpx; font-weight: 700; color: #ffffff; margin-bottom: 40rpx; text-align: center; }
 .hero-phone-wrap { width: 360rpx; height: 480rpx; display: flex; align-items: center; justify-content: center; }
@@ -378,51 +413,51 @@ export default {
   }
 }
 
-/* ========== 吸顶 Tab 栏 ========== */
+/* ========== 吸顶 Tab ========== */
 .sticky-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 200;
-  background-color: rgba(0, 0, 0, 0.92);
+  position: sticky; top: 0; z-index: 200;
+  background-color: rgba(0,0,0,0.92);
   backdrop-filter: blur(20rpx);
   -webkit-backdrop-filter: blur(20rpx);
   transition: box-shadow 0.3s;
-}
-.sticky-tabs.is-sticky {
-  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.5);
+  &.is-sticky { box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.5); }
 }
 
 .nav-bar {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16rpx 30rpx;
+  padding: 16rpx 20rpx;
 }
 .nav-back, .nav-action {
   width: 60rpx; height: 60rpx; display: flex; align-items: center; justify-content: center;
   font-size: 56rpx; color: #ffffff; line-height: 1;
 }
-.nav-title { font-size: 30rpx; font-weight: 600; color: #ffffff; flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 20rpx; }
+.nav-title {
+  font-size: 28rpx; font-weight: 600; color: #ffffff;
+  flex: 1; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 0 16rpx;
+}
 
-/* Tabs */
 .tabs-scroll { width: 100%; white-space: nowrap; }
-.tabs-container { display: inline-flex; padding: 0 20rpx; }
+.tabs-container { display: inline-flex; padding: 0 16rpx; }
 .tab-item {
   position: relative; display: inline-flex; flex-direction: column;
   align-items: center; justify-content: center;
-  padding: 16rpx 20rpx 24rpx; flex-shrink: 0; transition: all 0.2s;
+  padding: 16rpx 18rpx 22rpx; flex-shrink: 0; transition: all 0.2s;
 }
 .tab-icon {
-  width: 80rpx; height: 80rpx; border-radius: 50%;
+  width: 76rpx; height: 76rpx; border-radius: 50%;
   background-color: rgba(255,255,255,0.05);
   display: flex; align-items: center; justify-content: center;
   margin-bottom: 8rpx; transition: all 0.2s;
-  text { font-size: 38rpx; line-height: 1; }
+  text { font-size: 36rpx; line-height: 1; }
 }
 .tab-label { font-size: 22rpx; color: #999999; transition: color 0.2s; white-space: nowrap; }
 .tab-item.active {
   .tab-icon { background-color: rgba(74,222,128,0.15); box-shadow: 0 0 0 2rpx rgba(74,222,128,0.3); }
   .tab-label { color: #4ade80; font-weight: 600; }
 }
-.tab-line { position: absolute; bottom: 4rpx; left: 50%; transform: translateX(-50%); width: 36rpx; height: 4rpx; background-color: #4ade80; border-radius: 2rpx; }
+.tab-line { position: absolute; bottom: 4rpx; left: 50%; transform: translateX(-50%); width: 32rpx; height: 4rpx; background-color: #4ade80; border-radius: 2rpx; }
 
 /* ========== 内容区 ========== */
 .detail-section {
@@ -451,8 +486,7 @@ export default {
 .basic-value { font-size: 26rpx; color: #ffffff; font-weight: 500; &.price { color: #ff6b35; font-weight: 700; } }
 
 /* 游戏 */
-.game-list { display: flex; flex-direction: column; gap: 20rpx; }
-.game-item { background-color: #1a1a1a; border-radius: 16rpx; padding: 20rpx; }
+.game-item { background-color: #1a1a1a; border-radius: 16rpx; padding: 20rpx; margin-bottom: 16rpx; &:last-child { margin-bottom: 0; } }
 .game-header { display: flex; justify-content: space-between; margin-bottom: 8rpx; }
 .game-name { font-size: 28rpx; font-weight: 600; color: #ffffff; }
 .game-fps { font-size: 24rpx; font-weight: 700; color: #4ade80; }
@@ -463,8 +497,7 @@ export default {
 .game-score { font-size: 22rpx; color: #ffffff; font-weight: 600; min-width: 60rpx; text-align: right; }
 
 /* 处理器 */
-.cpu-bench { display: flex; flex-direction: column; gap: 20rpx; margin-bottom: 24rpx; }
-.bench-item { background-color: #1a1a1a; border-radius: 16rpx; padding: 18rpx 20rpx; }
+.bench-item { background-color: #1a1a1a; border-radius: 16rpx; padding: 18rpx 20rpx; margin-bottom: 16rpx; &:last-child { margin-bottom: 0; } }
 .bench-header { display: flex; justify-content: space-between; font-size: 26rpx; color: #cccccc; margin-bottom: 12rpx; }
 .bench-score { color: #4ade80; font-weight: 700; }
 .bench-bar { height: 10rpx; background-color: #0a0a0a; border-radius: 5rpx; overflow: hidden; margin-bottom: 8rpx; }
@@ -474,7 +507,7 @@ export default {
   display: flex; align-items: center;
   background: linear-gradient(135deg, rgba(74,222,128,0.1), rgba(34,197,94,0.05));
   border: 1rpx solid rgba(74,222,128,0.2);
-  border-radius: 16rpx; padding: 20rpx;
+  border-radius: 16rpx; padding: 20rpx; margin-top: 20rpx;
 }
 .summary-item {
   flex: 1; display: flex; flex-direction: column; align-items: center;
@@ -492,8 +525,7 @@ export default {
 }
 .battery-score-num { font-size: 80rpx; font-weight: 800; color: #ff6b35; line-height: 1; margin-bottom: 12rpx; text-shadow: 0 0 20rpx rgba(255,107,53,0.3); }
 .battery-score-tag { font-size: 24rpx; color: rgba(255,107,53,0.8); letter-spacing: 2rpx; }
-.battery-list { display: flex; flex-direction: column; gap: 16rpx; }
-.battery-row { display: flex; align-items: center; padding: 16rpx 20rpx; background-color: #1a1a1a; border-radius: 16rpx; }
+.battery-row { display: flex; align-items: center; padding: 16rpx 20rpx; background-color: #1a1a1a; border-radius: 16rpx; margin-bottom: 12rpx; &:last-child { margin-bottom: 0; } }
 .battery-icon { width: 70rpx; height: 70rpx; background-color: rgba(74,222,128,0.1); border-radius: 14rpx; display: flex; align-items: center; justify-content: center; font-size: 36rpx; margin-right: 20rpx; }
 .battery-info { flex: 1; display: flex; justify-content: space-between; align-items: center; }
 .battery-name { font-size: 26rpx; color: #ffffff; }
@@ -510,7 +542,6 @@ export default {
 }
 
 /* 其他 */
-.other-list { display: flex; flex-direction: column; }
 .other-row {
   display: flex; justify-content: space-between; align-items: flex-start;
   padding: 20rpx 0; border-bottom: 1rpx solid #1a1a1a;

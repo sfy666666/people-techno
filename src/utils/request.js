@@ -1,0 +1,87 @@
+/**
+ * 百姓数码 - 全局请求封装
+ * 所有 API 调用统一经过此文件
+ */
+
+// API 基础地址（开发阶段用 localhost；上线时改为实际域名）
+const BASE_URL = 'http://localhost:8080'
+
+/**
+ * 请求封装
+ * @param {string} path - 接口路径，如 /api/home
+ * @param {object} params - GET 参数对象
+ * @param {object} options - 可选配置 { method, data, loading }
+ */
+function request(path, params = {}, options = {}) {
+  const {
+    method = 'GET',
+    data = {},
+    loading = true,
+  } = options
+
+  if (loading) {
+    uni.showLoading({ title: '加载中...', mask: true })
+  }
+
+  return new Promise((resolve, reject) => {
+    let url = BASE_URL + path
+    if (method === 'GET' && Object.keys(params).length > 0) {
+      const query = Object.entries(params)
+        .filter(([, v]) => v !== null && v !== undefined && v !== '')
+        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+        .join('&')
+      if (query) url += '?' + query
+    }
+
+    uni.request({
+      url,
+      method,
+      data: method === 'GET' ? {} : data,
+      header: {
+        'Content-Type': 'application/json',
+      },
+      timeout: 15000,
+      success: (res) => {
+        if (loading) uni.hideLoading()
+        if (res.statusCode === 200) {
+          const result = res.data
+          if (result.code === 200 || result.code === 0) {
+            resolve(result.data)
+          } else {
+            uni.showToast({ title: result.message || '请求失败', icon: 'none' })
+            reject(new Error(result.message || '请求失败'))
+          }
+        } else if (res.statusCode === 500) {
+          uni.showToast({ title: '服务器错误', icon: 'none' })
+          reject(new Error('服务器错误'))
+        } else {
+          uni.showToast({ title: `网络错误 ${res.statusCode}`, icon: 'none' })
+          reject(new Error(`网络错误 ${res.statusCode}`))
+        }
+      },
+      fail: (err) => {
+        if (loading) uni.hideLoading()
+        console.error('请求失败:', err)
+        uni.showToast({ title: '网络请求失败', icon: 'none' })
+        reject(err)
+      },
+    })
+  })
+}
+
+// 公开 API 方法
+export const api = {
+  // 首页聚合
+  getHome: () => request('/api/home'),
+
+  // 机型列表
+  getPhoneList: (params) => request('/api/phone/list', params),
+
+  // 机型详情
+  getPhoneDetail: (id) => request(`/api/phone/detail/${id}`),
+
+  // 最新动态列表
+  getNews: (params) => request('/api/news', params),
+}
+
+export default request
