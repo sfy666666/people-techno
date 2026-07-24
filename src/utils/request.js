@@ -85,6 +85,9 @@ export const api = {
 
   // 最新动态列表
   getNews: (params) => request('/api/news', params),
+
+  // 热搜榜 (period: today|week)
+  getHotRank: (period = 'today') => request('/api/hot-rank', { period }),
 }
 
 export default request
