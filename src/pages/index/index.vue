@@ -37,13 +37,15 @@
                 <view class="banner-brand">{{ item.brand }}</view>
                 <view class="banner-model">{{ item.model }}</view>
                 <view class="banner-tagline">{{ item.tagline }}</view>
+                <view class="banner-price" v-if="item.price">¥{{ item.price.toLocaleString() }}</view>
                 <view class="banner-score" v-if="item.score">
                   <text class="score-label">{{ item.scoreLabel }}</text>
                   <text class="score-value">{{ item.score }}</text>
                 </view>
               </view>
               <view class="banner-image">
-                <view class="phone-mock" :style="{ background: item.phoneColor }">
+                <image v-if="item.coverImage" :src="item.coverImage" mode="aspectFit" class="banner-phone-img" :fade-show="true"/>
+                <view v-else class="phone-mock" :style="{ background: item.phoneColor }">
                   <view class="phone-camera"></view>
                 </view>
               </view>
@@ -63,7 +65,8 @@
           @tap="onGridTap(item)"
         >
           <view class="grid-icon" :style="{ background: item.iconBg }">
-            <text class="grid-icon-text">{{ item.icon }}</text>
+            <image v-if="item.id=='cpu'" :src="cpu2" mode="aspectFit" class="grid-icon-img" :fade-show="true"/>
+            <text v-else class="grid-icon-text">{{ item.icon }}</text>
           </view>
           <view class="grid-label">{{ item.label }}</view>
         </view>
@@ -117,6 +120,7 @@
             <view class="phone-tags">
               <text v-for="tag in phone.tags" :key="tag" class="phone-tag">{{ tag }}</text>
             </view>
+            <view class="phone-price" v-if="phone.price">¥{{ phone.price.toLocaleString() }}</view>
           </view>
           <view class="phone-arrow">
             <text>›</text>
@@ -138,6 +142,7 @@
 import { ref } from 'vue'
 import { onLoad, onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import { api } from '../../utils/request.js'
+import cpu2 from '../../static/cpu2.svg'
 
 export default {
   setup() {
@@ -152,7 +157,7 @@ export default {
       { id: 'charge', label: '充电 屏幕', icon: '⚡', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'screen' },
       { id: 'phone', label: '机型', icon: '📱', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/phone/list' },
       { id: 'cpu', label: '处理器性能', icon: '🧠', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/category/category', type: 'cpu' },
-      { id: 'flash', label: '闪小白', icon: '⚙️', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'flash' }
+      // { id: 'flash', label: '闪小白', icon: '⚙️', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'flash' }
     ])
 
     // 加载首页数据
@@ -172,6 +177,7 @@ export default {
           bgGradient: b.bgGradient || 'linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%)',
           phoneColor: b.phoneColor || 'linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%)',
           phoneId: b.phoneId,
+          coverImage: b.coverImage,
         }))
         // 机型卡片
         phoneList.value = (data.phoneList || []).map(p => {
@@ -257,6 +263,7 @@ export default {
     }
 
     return {
+      cpu2,
       statusBarHeight,
       loading,
       bannerList,
@@ -378,7 +385,14 @@ export default {
 .banner-tagline {
   font-size: 24rpx;
   color: rgba(255, 255, 255, 0.6);
-  margin-bottom: 20rpx;
+  margin-bottom: 12rpx;
+}
+
+.banner-price {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #4ade80;
+  margin-bottom: 12rpx;
 }
 
 .banner-score {
@@ -432,6 +446,13 @@ export default {
   }
 }
 
+.banner-phone-img {
+  width: 240rpx;
+  height: 320rpx;
+  // border-radius: 24rpx;
+  // box-shadow: 0 3rpx 3rpx rgba(0, 0, 0, 0.5);
+}
+
 .grid-section {
   padding: 30rpx 20rpx;
   background-color: #000000;
@@ -468,6 +489,11 @@ export default {
 
   .grid-icon-text {
     font-size: 48rpx;
+  }
+
+  .grid-icon-img {
+    width: 56rpx;
+    height: 56rpx;
   }
 }
 
@@ -609,6 +635,13 @@ export default {
   border: 1rpx solid rgba(74, 222, 128, 0.25);
   padding: 4rpx 12rpx;
   border-radius: 16rpx;
+}
+
+.phone-price {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #4ade80;
+  margin-top: 8rpx;
 }
 
 .phone-arrow {

@@ -4,7 +4,10 @@
  */
 
 // API 基础地址（开发阶段用 localhost；上线时改为实际域名）
-const BASE_URL = 'http://localhost:8080'
+// const BASE_URL = 'http://192.168.1.36:8080'
+//外网映射地址  先执行命令开启外网映射才能访问 命令行：ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=60 -R 80:localhost:8080 serveo.net
+const BASE_URL = 'https://8ced6edcdb676cc4-122-234-78-103.serveousercontent.com'
+
 
 /**
  * 请求封装

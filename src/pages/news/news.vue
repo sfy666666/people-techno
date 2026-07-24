@@ -1,7 +1,7 @@
 <template>
   <view class="news-page">
     <view class="nav-bar">
-      <view class="nav-title">最新动态</view>
+      <view class="nav-title">热搜榜单</view>
     </view>
 
     <!-- 分类 Tab -->
@@ -11,148 +11,123 @@
         :key="tab.id"
         class="tab-item"
         :class="{ active: currentTab === tab.id }"
-        @tap="currentTab = tab.id"
+        @tap="switchTab(tab.id)"
       >
         <text>{{ tab.label }}</text>
         <view v-if="currentTab === tab.id" class="tab-line"></view>
       </view>
     </view>
 
-    <!-- 动态列表 -->
-    <scroll-view scroll-y class="news-scroll" @scrolltolower="loadMore">
-      <!-- 骨架屏 -->
-      <view v-if="loading && newsList.length === 0" class="news-list">
-        <view v-for="i in 5" :key="i" class="news-item skeleton-item">
-          <view class="skeleton-thumb"/>
-          <view class="news-content">
-            <view class="skeleton-line" style="width:90%;height:30rpx;margin-bottom:12rpx"/>
-            <view class="skeleton-line" style="width:70%;height:24rpx;margin-bottom:12rpx"/>
-            <view class="skeleton-line" style="width:50%;height:22rpx"/>
-          </view>
+    <!-- 列表 -->
+    <scroll-view scroll-y class="rank-scroll">
+      <view v-if="loading" class="rank-list">
+        <view v-for="i in 6" :key="i" class="rank-row skeleton-row">
+          <view class="skeleton-rank"/>
+          <view class="skeleton-name"/>
+          <view class="skeleton-heat"/>
         </view>
       </view>
 
-      <!-- 数据列表 -->
-      <view v-else class="news-list">
+      <view v-else class="rank-list">
         <view
-          v-for="item in filteredNews"
+          v-for="item in rankList"
           :key="item.id"
-          class="news-item"
-          @tap="onNewsTap(item)"
+          class="rank-row"
+          :class="{ 'top-three': item.rankNo <= 3 }"
+          @tap="onItemTap(item)"
         >
-          <view class="news-thumb" :style="{ background: item.bgColor || '#1a1a1a' }">
-            <text class="news-thumb-icon">{{ item.icon || '📱' }}</text>
-          </view>
-          <view class="news-content">
-            <view class="news-title">{{ item.title }}</view>
-            <view class="news-summary">{{ item.summary || item.content }}</view>
-            <view class="news-meta">
-              <text class="news-time">{{ item.time || item.createTime || '' }}</text>
-              <text class="news-views">👁 {{ item.views || 0 }}</text>
-            </view>
+          <!-- 排名数字 -->
+          <view class="rank-no" :class="['rank-' + item.rankNo]">{{ item.rankNo }}</view>
+
+          <!-- 火苗图标(前3) -->
+          <view v-if="item.icon === 'fire'" class="rank-icon">🔥</view>
+          <view v-else-if="item.icon === 'flame'" class="rank-icon">🟠</view>
+          <view v-else class="rank-icon"></view>
+
+          <!-- 机型名 -->
+          <view class="rank-name">{{ item.phoneName }}</view>
+
+          <!-- 热度 -->
+          <view class="rank-heat">
+            <text class="heat-icon">♨</text>
+            <text class="heat-num">{{ formatHeat(item.heat) }}</text>
           </view>
         </view>
 
-        <view class="empty-tip" v-if="!loading && filteredNews.length === 0">
-          <text>暂无数据</text>
+        <view class="list-footer">
+          <text>— 仅展示 Top {{ rankList.length }} —</text>
         </view>
-      </view>
-
-      <view class="list-footer" v-if="!loading && newsList.length > 0">
-        <text>— 共 {{ filteredNews.length }} 条 —</text>
       </view>
     </scroll-view>
   </view>
 </template>
 
 <script>
-import { ref, computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { api } from '../../utils/request.js'
 
 export default {
   setup() {
     const loading = ref(true)
-    const currentTab = ref('all')
-    const newsList = ref([])
+    const currentTab = ref('today')
+    const rankList = ref([])
 
     const tabs = [
-      { id: 'all', label: '全部' },
-      { id: 'new', label: '新机' },
-      { id: 'test', label: '测评' },
-      { id: 'news', label: '资讯' },
+      { id: 'today', label: '本日热搜' },
+      { id: 'week', label: '本周热搜' },
     ]
 
-    const loadNews = async () => {
+    const loadRank = async () => {
       loading.value = true
       try {
-        const data = await api.getNews({ page: 1, size: 50 })
-        newsList.value = (data.records || []).map(n => ({
-          id: n.id,
-          title: n.title || '',
-          content: n.content || '',
-          summary: n.summary || (n.content || '').substring(0, 60),
-          type: n.type || 'news',
-          icon: getIconByType(n.type),
-          time: formatTime(n.createTime),
-          views: n.views || 0,
-          bgColor: n.bgColor || '#1a1a1a',
+        const data = await api.getHotRank(currentTab.value)
+        rankList.value = (data || []).map(x => ({
+          id: x.id,
+          phoneName: x.phoneName,
+          brand: x.brand,
+          rankNo: x.rankNo,
+          heat: x.heat,
+          icon: x.icon || '',
+          period: x.period,
         }))
       } catch (e) {
-        console.error('加载新闻失败:', e)
+        console.error('加载热搜榜失败:', e)
         uni.showToast({ title: '加载失败', icon: 'none' })
+        rankList.value = []
       } finally {
         loading.value = false
       }
     }
 
-    const getIconByType = (type) => {
-      const map = { new: '📱', test: '🔋', news: '📢' }
-      return map[type] || '📰'
+    const switchTab = (id) => {
+      if (currentTab.value === id) return
+      currentTab.value = id
+      loadRank()
     }
 
-    const formatTime = (time) => {
-      if (!time) return ''
-      const d = new Date(time)
-      const now = new Date()
-      const diff = Math.floor((now - d) / 1000)
-      if (diff < 60) return '刚刚'
-      if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`
-      if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`
-      if (diff < 172800) return '昨天'
-      return `${d.getMonth() + 1}月${d.getDate()}日`
+    // 热度数字格式化: 7424 -> "7424", 42180 -> "4.2w"
+    const formatHeat = (n) => {
+      if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + 'w'
+      return String(n)
     }
 
-    const filteredNews = computed(() => {
-      if (currentTab.value === 'all') return newsList.value
-      return newsList.value.filter(n => n.type === currentTab.value)
+    const onItemTap = (item) => {
+      uni.showToast({ title: `${item.phoneName} · 热度${formatHeat(item.heat)}`, icon: 'none' })
+    }
+
+    onShow(() => {
+      loadRank()
     })
-
-    const loadMore = () => {
-      // 预留分页扩展
-    }
-
-    onLoad(() => {
-      loadNews()
-    })
-
-    const onNewsTap = (item) => {
-      uni.showModal({
-        title: item.title,
-        content: item.content || item.summary,
-        showCancel: false,
-        confirmText: '我知道了',
-      })
-    }
 
     return {
       loading,
       currentTab,
       tabs,
-      newsList,
-      filteredNews,
-      onNewsTap,
-      loadMore,
+      rankList,
+      switchTab,
+      formatHeat,
+      onItemTap,
     }
   },
 }
@@ -194,81 +169,78 @@ export default {
   }
 }
 
-.news-scroll {
+.rank-scroll {
   height: calc(100vh - 180rpx);
   padding: 20rpx 30rpx;
 }
 
-.news-list {
-  display: flex; flex-direction: column; gap: 24rpx;
+.rank-list {
+  display: flex; flex-direction: column;
 }
 
-.news-item {
-  display: flex;
-  background-color: #0a0a0a;
-  border-radius: 20rpx;
-  padding: 24rpx;
-  border: 1rpx solid #1a1a1a;
-  transition: transform 0.2s;
-  &:active { transform: scale(0.98); }
+.rank-row {
+  display: flex; align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #1a1a1a;
+  transition: background-color 0.2s;
+  &:active { background-color: #0a0a0a; }
 }
 
-.news-thumb {
-  width: 160rpx; height: 160rpx;
-  border-radius: 16rpx; margin-right: 24rpx;
-  display: flex; align-items: center; justify-content: center;
+.rank-no {
+  width: 60rpx;
+  font-size: 30rpx; font-weight: 700;
+  text-align: center;
   flex-shrink: 0;
-  .news-thumb-icon { font-size: 60rpx; }
+  color: #666666;
+  font-family: 'DIN Alternate', sans-serif;
 }
 
-.news-content {
-  flex: 1; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+.rank-1 { color: #ef4444; }   /* 红 */
+.rank-2 { color: #f97316; }   /* 橙 */
+.rank-3 { color: #eab308; }   /* 黄 */
+
+.rank-icon {
+  width: 40rpx;
+  text-align: center;
+  font-size: 28rpx;
+  flex-shrink: 0;
 }
 
-.news-title {
-  font-size: 30rpx; font-weight: 600; color: #ffffff;
-  margin-bottom: 10rpx;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+.rank-name {
+  flex: 1;
+  font-size: 28rpx; color: #ffffff;
+  margin-left: 16rpx;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-.news-summary {
-  font-size: 24rpx; color: #999999; line-height: 1.5;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  margin-bottom: 12rpx;
-}
-
-.news-meta {
-  display: flex; align-items: center; justify-content: space-between;
-  .news-time, .news-views { font-size: 22rpx; color: #666666; }
-}
-
-.empty-tip {
-  text-align: center; padding: 100rpx 0;
-  color: #666666; font-size: 26rpx;
+.rank-heat {
+  display: flex; align-items: center;
+  flex-shrink: 0;
+  font-size: 24rpx;
+  color: #999999;
+  .heat-icon { color: #f97316; margin-right: 6rpx; font-size: 22rpx; }
+  .heat-num { color: #999999; font-weight: 500; }
 }
 
 .list-footer {
-  text-align: center; padding: 40rpx 0 20rpx;
-  font-size: 22rpx; color: #555555;
+  text-align: center;
+  padding: 60rpx 0 40rpx;
+  font-size: 22rpx;
+  color: #555555;
 }
 
 /* 骨架屏 */
-.skeleton-item {
+.skeleton-row {
   pointer-events: none;
-}
-
-.skeleton-thumb {
-  width: 160rpx; height: 160rpx; border-radius: 16rpx; margin-right: 24rpx; flex-shrink: 0;
-  background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-line {
-  background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: 8rpx;
+  .skeleton-rank, .skeleton-name, .skeleton-heat {
+    background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8rpx;
+  }
+  .skeleton-rank { width: 40rpx; height: 32rpx; margin-right: 20rpx; }
+  .skeleton-name { flex: 1; height: 30rpx; margin-right: 20rpx; }
+  .skeleton-heat { width: 100rpx; height: 26rpx; }
 }
 
 @keyframes shimmer {

@@ -43,7 +43,9 @@
         "navigationBarTitleText": "更多机型",
         "backgroundColor": "#000000",
         "navigationBarTextStyle": "white",
-        "navigationBarBackgroundColor": "#000000"
+        "navigationBarBackgroundColor": "#000000",
+        "enablePullDownRefresh": true,
+        "onReachBottomDistance": 80
       }
     },
     {
@@ -58,7 +60,7 @@
     {
       "path": "pages/category/category",
       "style": {
-        "navigationBarTitleText": "分类",
+        "navigationBarTitleText": "综合性能",
         "backgroundColor": "#000000",
         "navigationBarTextStyle": "white",
         "navigationBarBackgroundColor": "#000000"

@@ -78,9 +78,23 @@
     </view>
 
     <!-- 机型列表 -->
-    <scroll-view scroll-y class="phone-scroll" @scrolltolower="loadMore">
+    <scroll-view
+      scroll-y
+      class="phone-scroll"
+      :refresher-enabled="true"
+      :refresher-triggered="refreshing"
+      refresher-default-style="none"
+      @refresherrefresh="onPullDown"
+      @scrolltolower="loadMore"
+    >
+      <!-- 自定义下拉样式 -->
+      <view slot="refresher" class="refresh-tip" :class="{ active: refreshing }">
+        <text v-if="refreshing">🔄 刷新中...</text>
+        <text v-else>↓ 下拉刷新</text>
+      </view>
+
       <!-- 骨架屏 -->
-      <view v-if="loading && allPhones.length === 0" class="phone-grid">
+      <view v-if="loading && phoneList.length === 0" class="phone-grid">
         <view v-for="i in 8" :key="i" class="phone-item skeleton-item">
           <view class="skeleton-img"/>
           <view class="skeleton-line" style="width:70%;height:28rpx;margin:16rpx 0 8rpx"/>
@@ -91,7 +105,7 @@
       <!-- 数据列表 -->
       <view v-else class="phone-grid">
         <view
-          v-for="phone in filteredPhones"
+          v-for="phone in phoneList"
           :key="phone.id"
           class="phone-item"
           @tap="goDetail(phone)"
@@ -106,22 +120,23 @@
           <view class="phone-item-tags">
             <text v-for="tag in (phone.tags || []).slice(0, 2)" :key="tag" class="phone-tag-sm">{{ tag }}</text>
           </view>
+          <view class="phone-item-price" v-if="phone.price">¥{{ phone.price.toLocaleString() }}</view>
         </view>
       </view>
 
-      <view class="list-footer" v-if="!loading && filteredPhones.length > 0 && !keyword">
-        <text>— 共 {{ filteredPhones.length }} 款机型 —</text>
+      <view class="list-footer" v-if="!loading && phoneList.length > 0 && !keyword">
+        <text>— 共 {{ total }} 款机型 —</text>
       </view>
 
-      <view class="list-footer" v-if="!loading && filteredPhones.length > 0 && keyword">
-        <text>— 搜索到 {{ filteredPhones.length }} 款 —</text>
+      <view class="list-footer" v-if="!loading && phoneList.length > 0 && keyword">
+        <text>— 搜索到 {{ total }} 款 —</text>
       </view>
 
       <view class="list-footer" v-if="loadingMore">
         <text>加载中...</text>
       </view>
 
-      <view class="empty-state" v-if="!loading && filteredPhones.length === 0">
+      <view class="empty-state" v-if="!loading && phoneList.length === 0">
         <text class="empty-icon">📭</text>
         <text class="empty-text">未找到匹配的机型</text>
       </view>
@@ -131,7 +146,7 @@
 
 <script>
 import { ref, computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onReachBottom, onPullDownRefresh } from '@dcloudio/uni-app'
 import { api } from '../../utils/request.js'
 
 export default {
@@ -139,7 +154,11 @@ export default {
     const statusBarHeight = ref(20)
     const loading = ref(true)
     const loadingMore = ref(false)
-    const allPhones = ref([])
+    const refreshing = ref(false)
+    const phoneList = ref([])          // 当前页数据
+    const total = ref(0)               // 总数
+    const page = ref(1)                 // 当前页
+    const pageSize = ref(10)           // 每页条数
     const keyword = ref('')
     const showBrandFilter = ref(false)
     const showSortFilter = ref(false)
@@ -167,9 +186,9 @@ export default {
       { label: '6000 以上', min: 6000, max: 99999 },
     ]
 
-    // 解析响应（兼容数组或 records 对象）
+    // 解析响应(兼容 {list} / {records} / [array] 三种格式)
     const parseList = (raw) => {
-      const arr = Array.isArray(raw) ? raw : (raw && raw.records ? raw.records : [])
+      const arr = Array.isArray(raw) ? raw : (raw && (raw.list || raw.records) ? (raw.list || raw.records) : [])
       return arr.map(p => ({
         id: p.id,
         name: p.name,
@@ -179,32 +198,59 @@ export default {
         imageColor: p.imageColor || '#2a2a2a',
         score: p.score || '',
         scoreLabel: p.scoreLabel || '',
+        processor: p.processor || '',
         tags: Array.isArray(p.tags) ? p.tags : (typeof p.tags === 'string' && p.tags ? p.tags.split(',').filter(Boolean) : []),
       }))
     }
 
-    // 从 API 拉取列表（带搜索关键词，走后端数据库模糊查询）
-    const loadPhones = async (params = {}) => {
-      loading.value = true
+    // 是否有更多数据
+    const hasMore = computed(() => phoneList.value.length < total.value)
+
+    // 从 API 拉取列表
+    const loadPhones = async (reset = false) => {
+      if (reset) {
+        page.value = 1
+        phoneList.value = []
+      }
+      loading.value = reset && !refreshing.value
+      loadingMore.value = !reset
+      // 价格区间
+      let minPrice, maxPrice
+      if (selectedPrice.value) {
+        const opt = priceOptions.find(o => o.label === selectedPrice.value)
+        if (opt) { minPrice = opt.min || undefined; maxPrice = opt.max < 99999 ? opt.max : undefined }
+      }
       try {
         const data = await api.getPhoneList({
-          page: 1,
-          size: 200,
-          keyword: (params.keyword || '').trim(),
+          page: page.value,
+          pageSize: pageSize.value,
+          keyword: keyword.value.trim() || undefined,
+          brand: selectedBrand.value || undefined,
+          sortBy: sortBy.value !== 'default' ? sortBy.value : undefined,
+          minPrice,
+          maxPrice,
         })
-        allPhones.value = parseList(data)
+        const items = parseList(data)
+        if (reset) {
+          phoneList.value = items
+        } else {
+          phoneList.value.push(...items)
+        }
+        total.value = data.total || 0
       } catch (e) {
         console.error('加载机型列表失败:', e)
         uni.showToast({ title: '加载失败', icon: 'none' })
-        allPhones.value = []
       } finally {
-        loading.value = false
+        if (!refreshing.value) loading.value = false
+        loadingMore.value = false
       }
     }
 
-    // 加载更多（预留）
+    // 加载更多
     const loadMore = () => {
-      // 当前一次拉全，可扩展为真分页
+      if (loadingMore.value || !hasMore.value) return
+      page.value++
+      loadPhones(false)
     }
 
     // 关闭所有下拉
@@ -229,44 +275,40 @@ export default {
     const selectBrand = (brand) => {
       selectedBrand.value = brand
       closeAll()
-      // 品牌在前端过滤即可（数据已加载）
+      loadPhones(true)
     }
 
     const selectSort = (s) => {
       sortBy.value = s.value
       closeAll()
+      loadPhones(true)
     }
 
     const selectPrice = (p) => {
       selectedPrice.value = p.label
       closeAll()
+      loadPhones(true)
     }
 
-    // 品牌过滤 + 价格过滤 + 排序（关键词已交给后端）
-    const filteredPhones = computed(() => {
-      let result = [...allPhones.value]
-      if (selectedBrand.value) {
-        result = result.filter(p => p.brand === selectedBrand.value)
-      }
-      if (selectedPrice.value) {
-        const opt = priceOptions.find(o => o.label === selectedPrice.value)
-        if (opt) result = result.filter(p => p.price >= opt.min && p.price <= opt.max)
-      }
-      const opt = sortOptions.find(o => o.value === sortBy.value)
-      if (opt && opt.value === 'price-asc') result.sort((a, b) => a.price - b.price)
-      else if (opt && opt.value === 'price-desc') result.sort((a, b) => b.price - a.price)
-      else if (opt && opt.value === 'newest') result.sort((a, b) => (b.id || 0) - (a.id || 0))
-      return result
-    })
+    // 品牌选项：固定常用品牌
+    const brandOptions = ['Apple', 'Samsung', 'HUAWEI', 'OPPO', 'vivo', '小米', '一加', 'iQOO', 'realme', 'Redmi', '荣耀', '中兴', '联想']
 
-    // 品牌选项：从数据中提取（保证只显示存在的）
-    const brandOptions = computed(() => {
-      const brands = [...new Set(allPhones.value.map(p => p.brand).filter(Boolean))]
-      return brands.sort()
+    // 下拉刷新
+    const onPullDown = () => {
+      refreshing.value = true
+      loadPhones(true).finally(() => {
+        refreshing.value = false
+        uni.stopPullDownRefresh()
+      })
+    }
+
+    // 上拉加载更多（必须在 setup 顶层）
+    onReachBottom(() => {
+      loadMore()
     })
 
     onLoad(() => {
-      loadPhones()
+      loadPhones(true)
     })
 
     const goDetail = (phone) => {
@@ -277,10 +319,7 @@ export default {
     }
 
     const onSearch = () => {
-      // 在软键盘上点“搜索”键时（@confirm）才会触发
-      loadPhones({
-        keyword: keyword.value,
-      })
+      loadPhones(true)
     }
 
     const clearKeyword = () => {
@@ -291,7 +330,10 @@ export default {
       statusBarHeight,
       loading,
       loadingMore,
-      allPhones,
+      refreshing,
+      phoneList,
+      total,
+      hasMore,
       keyword,
       showBrandFilter,
       showSortFilter,
@@ -303,7 +345,6 @@ export default {
       sortOptions,
       priceOptions,
       brandOptions,
-      filteredPhones,
       goDetail,
       onSearch,
       clearKeyword,
@@ -312,6 +353,7 @@ export default {
       selectSort,
       selectPrice,
       loadMore,
+      onPullDown,
     }
   },
 }
@@ -425,6 +467,16 @@ export default {
   }
 }
 
+.refresh-tip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20rpx 0;
+  font-size: 24rpx;
+  color: #666;
+  &.active { color: #4ade80; }
+}
+
 .phone-scroll {
   height: calc(100vh - 280rpx);
   padding: 0 30rpx;
@@ -501,6 +553,13 @@ export default {
   border: 1rpx solid rgba(74, 222, 128, 0.25);
   padding: 4rpx 12rpx;
   border-radius: 14rpx;
+}
+
+.phone-item-price {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #4ade80;
+  margin-top: 10rpx;
 }
 
 .list-footer {

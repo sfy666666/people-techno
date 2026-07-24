@@ -1,14 +1,14 @@
 <template>
   <view class="category-page">
-    <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
+    <!-- <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view> -->
 
-    <view class="nav-bar">
+    <!-- <view class="nav-bar">
       <view class="nav-back" @tap="goBack">
         <text>‹</text>
       </view>
       <view class="nav-title">{{ categoryTitle }}</view>
       <view class="nav-placeholder"></view>
-    </view>
+    </view> -->
 
     <!-- 综合性能页面 -->
     <view v-if="categoryType === 'perf'" class="perf-content">

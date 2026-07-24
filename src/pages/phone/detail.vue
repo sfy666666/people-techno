@@ -10,7 +10,15 @@
       <view class="hero-brand">{{ phone.brand }}</view>
       <view class="hero-name">{{ phone.name }}</view>
       <view class="hero-phone-wrap">
-        <view class="hero-phone" :style="{ background: phone.imageColor || '#2a2a2a' }">
+        <!-- 有封面图则显示图片，无则渲染 CSS 手机图形 -->
+        <image
+          v-if="phone.coverImage"
+          class="hero-phone-img"
+          :src="phone.coverImage"
+          mode="aspectFit"
+          :fade-show="true"
+        />
+        <view v-else class="hero-phone" :style="{ background: phone.imageColor || '#2a2a2a' }">
           <view class="phone-camera-large"></view>
         </view>
       </view>
@@ -18,11 +26,11 @@
 
     <!-- 吸顶 Tab 栏 -->
     <view class="sticky-tabs" :class="{ 'is-sticky': isSticky }">
-      <view class="nav-bar">
+      <!-- <view class="nav-bar">
         <view class="nav-back" @tap="goBack">‹</view>
         <view class="nav-title">{{ phone.name }}</view>
         <view class="nav-action" @tap="refreshData">↻</view>
-      </view>
+      </view> -->
       <scroll-view scroll-x class="tabs-scroll" :show-scrollbar="false">
         <view class="tabs-container">
           <view
@@ -96,7 +104,7 @@
       <view class="section-title"><text class="title-icon">🔋</text><text>续航测试</text></view>
       <view class="battery-result">
         <view class="battery-score-num">{{ batteryScore }}</view>
-        <view class="battery-score-tag">小白数据库续航评分</view>
+        <view class="battery-score-tag">续航评分</view>
       </view>
       <view v-for="(b, idx) in batteryTests" :key="idx" class="battery-row">
         <view class="battery-icon">{{ b.icon }}</view>
@@ -195,6 +203,7 @@ export default {
       loading.value = true
       try {
         const data = await api.getPhoneDetail(id)
+        console.log('加载机型详情成功:', data)
         // 基本信息
         phone.value = {
           id: data.id,
@@ -202,6 +211,7 @@ export default {
           brand: data.brand || '',
           price: data.price || 0,
           imageColor: data.imageColor || '#2a2a2a',
+          coverImage: data.coverImage || '',
         }
 
         // 动态设置导航栏标题为手机名
@@ -394,6 +404,7 @@ export default {
 .hero-brand { font-size: 26rpx; color: rgba(255,255,255,0.5); letter-spacing: 4rpx; margin-bottom: 12rpx; }
 .hero-name { font-size: 40rpx; font-weight: 700; color: #ffffff; margin-bottom: 40rpx; text-align: center; }
 .hero-phone-wrap { width: 360rpx; height: 480rpx; display: flex; align-items: center; justify-content: center; }
+.hero-phone-img { width: 100%; height: 100%; border-radius: 24rpx; }
 .hero-phone {
   width: 280rpx; height: 440rpx; border-radius: 36rpx;
   box-shadow: 0 30rpx 60rpx rgba(0,0,0,0.6), 0 0 0 2rpx rgba(255,255,255,0.05) inset;
@@ -439,7 +450,7 @@ export default {
 }
 
 .tabs-scroll { width: 100%; white-space: nowrap; }
-.tabs-container { display: inline-flex; padding: 0 16rpx; }
+.tabs-container {width: 100%; display: flex; padding: 0 16rpx; flex: 1; justify-content: space-around; }
 .tab-item {
   position: relative; display: inline-flex; flex-direction: column;
   align-items: center; justify-content: center;
