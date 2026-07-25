@@ -115,7 +115,7 @@
             </view>
           </view>
           <view class="phone-info">
-            <view class="phone-name">{{ phone.name }}</view>
+            <view class="phone-name">{{ phone.brand=='Apple' ? phone.name : (phone.brand + ' ' + phone.name) }}</view>
             <view class="phone-brand">{{ phone.brand }}</view>
             <view class="phone-tags">
               <text v-for="tag in phone.tags" :key="tag" class="phone-tag">{{ tag }}</text>
@@ -254,7 +254,7 @@ export default {
     const goPhoneDetail = (phone) => {
       if (!phone) return
       uni.navigateTo({
-        url: `/pages/phone/detail?id=${phone.id}&name=${encodeURIComponent(phone.name)}`
+        url: `/pages/phone/detail?id=${phone.id}&name=${encodeURIComponent(phone.name)}&brand=${encodeURIComponent(phone.brand)}&price=${phone.price || 0}`
       })
     }
 

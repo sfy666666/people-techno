@@ -147,8 +147,9 @@
         <text class="action-icon">⚖️</text>
         <text class="action-label">对比</text>
       </view>
-      <view class="bottom-btn" @tap="onBuy">
-        <text>{{ phone.name }} </text>
+      <!-- <view class="bottom-btn" @tap="onBuy"> -->
+      <view class="bottom-btn">
+        <text>{{ phone.brand=='Apple' ? phone.name : (phone.brand + ' ' + phone.name) }} </text>
       </view>
     </view>
   </view>
@@ -216,7 +217,8 @@ export default {
 
         // 动态设置导航栏标题为手机名
         if (data.name) {
-          uni.setNavigationBarTitle({ title: data.name })
+          const title = data.brand=='Apple' ? data.name : data.brand + ' ' + data.name
+          uni.setNavigationBarTitle({ title })
         }
 
         // 基础数据
@@ -306,8 +308,9 @@ export default {
       }
       if (options.name) {
         const name = decodeURIComponent(options.name)
+        const brand = decodeURIComponent(options.brand)
         phone.value.name = name
-        uni.setNavigationBarTitle({ title: name })
+        uni.setNavigationBarTitle({ title: brand + ' ' + name })
       }
       if (options.brand) phone.value.brand = decodeURIComponent(options.brand)
       if (options.price) phone.value.price = Number(options.price)
