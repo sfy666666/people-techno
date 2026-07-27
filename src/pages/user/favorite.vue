@@ -1,11 +1,11 @@
 <template>
   <view class="favorite-page">
-    <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
+    <view class="status-bar" :style="{ height: statusBarHeight + 20 + 'px' }"></view>
 
     <view class="nav-bar">
       <view class="nav-back" @tap="goBack">‹</view>
       <view class="nav-title">我的收藏</view>
-      <view class="nav-right" @tap="clearAll" v-if="list.length > 0">清空</view>
+      <view class="nav-right" @tap="clearAll" v-if="list.length >= 0">清空</view>
     </view>
 
     <!-- 未登录状态 -->

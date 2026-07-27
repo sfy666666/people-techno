@@ -140,6 +140,14 @@ export default {
         uni.navigateTo({ url: '/pages/user/history' })
         return
       }
+      if (item.id === 'collect') {
+        uni.navigateTo({ url: '/pages/user/favorite' })
+        return
+      }
+      // if (item.id === 'compare') {
+      //   uni.navigateTo({ url: '/pages/user/compare' })
+      //   return
+      // }
       if (!this.isLogin) {
         uni.showToast({ title: '请先登录', icon: 'none' })
         setTimeout(() => uni.navigateTo({ url: '/pages/user/login' }), 500)
