@@ -9,6 +9,10 @@
     <view class="hero-section" :style="{ paddingTop: (statusBarHeight + 160) + 'rpx' }">
       <view class="hero-brand">{{ phone.brand }}</view>
       <view class="hero-name">{{ phone.name }}</view>
+      <!-- <view class="hero-favorite" @tap="toggleFavorite">
+        <text class="favorite-icon">{{ isFavorite ? '★' : '☆' }}</text>
+        <text class="favorite-text">{{ isFavorite ? '已收藏' : '收藏' }}</text>
+      </view> -->
       <view class="hero-phone-wrap">
         <!-- 有封面图则显示图片，无则渲染 CSS 手机图形 -->
         <image
@@ -139,9 +143,9 @@
 
     <!-- 底部操作栏 -->
     <view class="bottom-bar">
-      <view class="bottom-action" @tap="toggleCollect">
-        <text class="action-icon">{{ isCollected ? '⭐' : '☆' }}</text>
-        <text class="action-label">{{ isCollected ? '已收藏' : '收藏' }}</text>
+      <view class="bottom-action" @tap="toggleFavorite">
+        <text class="action-icon">{{ isFavorite ? '⭐' : '☆' }}</text>
+        <text class="action-label">{{ isFavorite ? '已收藏' : '收藏' }}</text>
       </view>
       <view class="bottom-action" @tap="onCompare">
         <text class="action-icon">⚖️</text>
@@ -158,7 +162,7 @@
 <script>
 import { ref } from 'vue'
 import { onLoad, onPageScroll } from '@dcloudio/uni-app'
-import { api, historyApi } from '../../utils/request.js'
+import { api, historyApi, favoriteApi } from '../../utils/request.js'
 
 export default {
   setup() {
@@ -167,6 +171,7 @@ export default {
     const isScrolled = ref(false)
     const activeTab = ref('basic')
     const isCollected = ref(false)
+    const isFavorite = ref(false)
     const loading = ref(false)
     const batteryScore = ref('5.0')
 
@@ -229,6 +234,10 @@ export default {
         const token = uni.getStorageSync('pt_token')
         if (token) {
           historyApi.add(data.id).catch(() => {})
+          // 检查是否已收藏
+          favoriteApi.check(data.id).then(res => {
+            isFavorite.value = res?.isFavorite || false
+          }).catch(() => {})
         }
 
         // 基础数据
@@ -358,6 +367,28 @@ export default {
       uni.showToast({ title: isCollected.value ? '已收藏' : '已取消', icon: 'success' })
     }
 
+    const toggleFavorite = async () => {
+      const token = uni.getStorageSync('pt_token')
+      if (!token) {
+        uni.showToast({ title: '请先登录', icon: 'none' })
+        setTimeout(() => uni.navigateTo({ url: '/pages/user/login' }), 500)
+        return
+      }
+      try {
+        if (isFavorite.value) {
+          await favoriteApi.remove(phone.value.id)
+          isFavorite.value = false
+          uni.showToast({ title: '已取消收藏', icon: 'success' })
+        } else {
+          await favoriteApi.add(phone.value.id)
+          isFavorite.value = true
+          uni.showToast({ title: '已收藏', icon: 'success' })
+        }
+      } catch (e) {
+        uni.showToast({ title: '操作失败', icon: 'none' })
+      }
+    }
+
     const onCompare = () => {
       uni.showToast({ title: '对比功能开发中', icon: 'none' })
     }
@@ -373,6 +404,7 @@ export default {
       isScrolled,
       activeTab,
       isCollected,
+      isFavorite,
       batteryScore,
       phone,
       tabs,
@@ -387,6 +419,7 @@ export default {
       goBack,
       refreshData,
       toggleCollect,
+      toggleFavorite,
       onCompare,
       onBuy,
       getPhoneName,
@@ -416,7 +449,17 @@ export default {
   background: linear-gradient(180deg, #0a0a0a 0%, #000000 100%);
 }
 .hero-brand { font-size: 26rpx; color: rgba(255,255,255,0.5); letter-spacing: 4rpx; margin-bottom: 12rpx; }
-.hero-name { font-size: 40rpx; font-weight: 700; color: #ffffff; margin-bottom: 40rpx; text-align: center; }
+.hero-name { font-size: 40rpx; font-weight: 700; color: #ffffff; margin-bottom: 20rpx; text-align: center; }
+.hero-favorite {
+  display: flex; align-items: center; gap: 8rpx;
+  padding: 12rpx 24rpx;
+  background-color: rgba(255,255,255,0.05);
+  border: 1rpx solid rgba(255,255,255,0.1);
+  border-radius: 32rpx;
+  margin-bottom: 30rpx;
+}
+.favorite-icon { font-size: 28rpx; color: #facc15; }
+.favorite-text { font-size: 24rpx; color: #ffffff; }
 .hero-phone-wrap { width: 360rpx; height: 480rpx; display: flex; align-items: center; justify-content: center; }
 .hero-phone-img { width: 100%; height: 100%; border-radius: 24rpx; }
 .hero-phone {

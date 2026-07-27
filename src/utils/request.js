@@ -154,5 +154,13 @@ export const historyApi = {
   remove: (phoneId) => request(`/api/app-user/history/${phoneId}`, {}, { method: 'DELETE', needAuth: true }),
 }
 
+export const favoriteApi = {
+  add: (phoneId) => request('/api/app-user/favorite/add', {}, { method: 'POST', data: { phoneId }, needAuth: true }),
+  remove: (phoneId) => request(`/api/app-user/favorite/${phoneId}`, {}, { method: 'DELETE', needAuth: true }),
+  check: (phoneId) => request(`/api/app-user/favorite/check/${phoneId}`, {}, { needAuth: true, loading: false }),
+  list: () => request('/api/app-user/favorite/list', {}, { needAuth: true, loading: false }),
+  count: () => request('/api/app-user/favorite/count', {}, { needAuth: true, loading: false }),
+}
+
 export { BASE_URL }
 export default request

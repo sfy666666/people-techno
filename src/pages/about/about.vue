@@ -22,7 +22,7 @@
 
     <!-- 数据统计 -->
     <view class="stats-section">
-      <view class="stat-item">
+      <view class="stat-item" @tap="goFavorite">
         <view class="stat-value">{{ stats.collected }}</view>
         <view class="stat-label">收藏机型</view>
       </view>
@@ -113,14 +113,22 @@ export default {
     },
     async loadStats() {
       try {
-        const list = await historyApi.list()
-        this.stats.viewed = (list || []).length
+        const { historyApi, favoriteApi } = require('@/utils/request.js')
+        const [historyList, favCount] = await Promise.all([
+          historyApi.list().catch(() => []),
+          favoriteApi.count().catch(() => ({ count: 0 }))
+        ])
+        this.stats.viewed = (historyList || []).length
+        this.stats.collected = favCount?.count || 0
       } catch (e) {
-        this.stats.viewed = 0
+        console.error('加载统计失败:', e)
       }
     },
     goHistory() {
       uni.navigateTo({ url: '/pages/user/history' })
+    },
+    goFavorite() {
+      uni.navigateTo({ url: '/pages/user/favorite' })
     },
     onUserCard() {
       if (!this.isLogin) {
