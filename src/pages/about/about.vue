@@ -65,6 +65,7 @@
 
 <script>
 import { historyApi } from '@/utils/request.js'
+import { favoriteApi } from '@/utils/request.js'
 
 export default {
   data() {
@@ -113,7 +114,6 @@ export default {
     },
     async loadStats() {
       try {
-        const { historyApi, favoriteApi } = require('@/utils/request.js')
         const [historyList, favCount] = await Promise.all([
           historyApi.list().catch(() => []),
           favoriteApi.count().catch(() => ({ count: 0 }))
