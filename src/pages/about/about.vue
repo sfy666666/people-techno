@@ -113,6 +113,10 @@ export default {
       }
     },
     onMenuTap(item) {
+      if (item.id === 'history') {
+        uni.navigateTo({ url: '/pages/user/history' })
+        return
+      }
       if (!this.isLogin) {
         uni.showToast({ title: '请先登录', icon: 'none' })
         setTimeout(() => uni.navigateTo({ url: '/pages/user/login' }), 500)

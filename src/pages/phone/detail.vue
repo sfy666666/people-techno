@@ -158,7 +158,7 @@
 <script>
 import { ref } from 'vue'
 import { onLoad, onPageScroll } from '@dcloudio/uni-app'
-import { api } from '../../utils/request.js'
+import { api, historyApi } from '../../utils/request.js'
 
 export default {
   setup() {
@@ -223,6 +223,12 @@ export default {
         if (data.name) {
           const title = data.brand=='Apple' ? data.name : data.brand + ' ' + data.name
           uni.setNavigationBarTitle({ title })
+        }
+
+        // 记录浏览历史（需要登录，后端存储）
+        const token = uni.getStorageSync('pt_token')
+        if (token) {
+          historyApi.add(data.id).catch(() => {})
         }
 
         // 基础数据

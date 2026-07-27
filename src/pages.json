@@ -106,6 +106,14 @@
         "navigationBarTitleText": "注册",
         "backgroundColor": "#0a0a0a"
       }
+    },
+    {
+      "path": "pages/user/history",
+      "style": {
+        "navigationBarTitleText": "浏览历史",
+        "navigationStyle": "custom",
+        "backgroundColor": "#000000"
+      }
     }
   ],
   "globalStyle": {

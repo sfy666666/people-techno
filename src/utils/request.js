@@ -143,5 +143,13 @@ export const authApi = {
   updateProfile: (data) => request('/api/app-user/profile', data, { method: 'PUT', needAuth: true }),
 }
 
+// 收藏/历史 API（需要登录）
+export const historyApi = {
+  add: (phoneId) => request('/api/app-user/history/add', { phoneId }, { method: 'POST', needAuth: true }),
+  list: () => request('/api/app-user/history/list', {}, { needAuth: true, loading: false }),
+  clear: () => request('/api/app-user/history/clear', {}, { method: 'DELETE', needAuth: true }),
+  remove: (phoneId) => request(`/api/app-user/history/${phoneId}`, {}, { method: 'DELETE', needAuth: true }),
+}
+
 export { BASE_URL }
 export default request
