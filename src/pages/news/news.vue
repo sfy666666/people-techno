@@ -129,7 +129,7 @@ export default {
 
     const onItemTap = (item) => {
       if (item.phoneId) {
-        uni.navigateTo({ url: `/pages/phone/detail?id=${item.phoneId}` })
+        uni.navigateTo({ url: `/pages/phone/detail?id=${item.phoneId}&name=${encodeURIComponent(item.phoneName)}&brand=${encodeURIComponent(item.brand)}` })
       } else {
         uni.showToast({ title: `${item.phoneName} 详情即将上线`, icon: 'none' })
       }
