@@ -92,6 +92,20 @@
         "navigationBarTextStyle": "white",
         "navigationBarBackgroundColor": "#000000"
       }
+    },
+    {
+      "path": "pages/user/login",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "backgroundColor": "#0a0a0a"
+      }
+    },
+    {
+      "path": "pages/user/register",
+      "style": {
+        "navigationBarTitleText": "注册",
+        "backgroundColor": "#0a0a0a"
+      }
     }
   ],
   "globalStyle": {

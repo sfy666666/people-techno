@@ -3,23 +3,26 @@
  * 所有 API 调用统一经过此文件
  */
 
-// API 基础地址（开发阶段用 localhost；上线时改为实际域名）
-// const BASE_URL = 'http://192.168.1.36:8080'
-//外网映射地址  先执行命令开启外网映射才能访问 命令行：ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=60 -R 80:localhost:8080 serveo.net
-const BASE_URL = 'https://8ced6edcdb676cc4-122-234-78-103.serveousercontent.com'
+// API 基础地址
+const BASE_URL = 'http://localhost:8080'
 
+// token 读取辅助（避免直接引用 store）
+function getToken() {
+  return uni.getStorageSync('pt_token') || ''
+}
 
 /**
  * 请求封装
- * @param {string} path - 接口路径，如 /api/home
+ * @param {string} path  - 接口路径，如 /api/home
  * @param {object} params - GET 参数对象
- * @param {object} options - 可选配置 { method, data, loading }
+ * @param {object} options - 可选配置 { method, data, loading, needAuth }
  */
 function request(path, params = {}, options = {}) {
   const {
     method = 'GET',
     data = {},
     loading = true,
+    needAuth = false,
   } = options
 
   if (loading) {
@@ -36,13 +39,19 @@ function request(path, params = {}, options = {}) {
       if (query) url += '?' + query
     }
 
+    const header = { 'Content-Type': 'application/json' }
+    if (needAuth) {
+      const token = getToken()
+      if (token) {
+        header['Authorization'] = 'Bearer ' + token
+      }
+    }
+
     uni.request({
       url,
       method,
       data: method === 'GET' ? {} : data,
-      header: {
-        'Content-Type': 'application/json',
-      },
+      header,
       timeout: 15000,
       success: (res) => {
         if (loading) uni.hideLoading()
@@ -50,15 +59,21 @@ function request(path, params = {}, options = {}) {
           const result = res.data
           if (result.code === 200 || result.code === 0) {
             resolve(result.data)
+          } else if (result.code === 401) {
+            // token 无效或过期，清除登录状态
+            uni.removeStorageSync('pt_token')
+            uni.removeStorageSync('pt_user')
+            uni.showToast({ title: '登录已过期，请重新登录', icon: 'none' })
+            reject(new Error('未登录'))
           } else {
             uni.showToast({ title: result.message || '请求失败', icon: 'none' })
             reject(new Error(result.message || '请求失败'))
           }
         } else if (res.statusCode === 500) {
-          uni.showToast({ title: '服务器错误', icon: 'none' })
+          if (loading) uni.showToast({ title: '服务器错误', icon: 'none' })
           reject(new Error('服务器错误'))
         } else {
-          uni.showToast({ title: `网络错误 ${res.statusCode}`, icon: 'none' })
+          if (loading) uni.showToast({ title: `网络错误 ${res.statusCode}`, icon: 'none' })
           reject(new Error(`网络错误 ${res.statusCode}`))
         }
       },
@@ -72,35 +87,61 @@ function request(path, params = {}, options = {}) {
   })
 }
 
-// 公开 API 方法
+// 公开 API 方法（无需登录）
 export const api = {
-  // 首页聚合
   getHome: () => request('/api/home'),
-
-  // 机型列表
   getPhoneList: (params) => request('/api/phone/list', params),
-
-  // 机型详情
   getPhoneDetail: (id) => request(`/api/phone/detail/${id}`),
-
-  // 最新动态列表
   getNews: (params) => request('/api/news', params),
-
-  // 热搜榜 (period: today|week)
   getHotRank: (period = 'today') => request('/api/hot-rank', { period }),
-
-  // 处理器性能排行榜（单核/多核/安兔兔）
   getBenchmarkRank: (sortType = 'single_core') =>
     request(`/api/phone/benchmark-rank?sortType=${sortType}`),
-
-  // 续航排行榜（真实数据库数据，按综合续航降序）
   getBatteryRank: () => request('/api/phone/battery-rank'),
-
-  // 充电排行榜（按有线+无线总功率降序）
   getChargeRank: () => request('/api/phone/charge-rank'),
-
-  // 屏幕排行榜（按峰值亮度 nits 降序）
   getScreenRank: () => request('/api/phone/screen-rank'),
 }
 
+// 登录/注册 API（直接调用，不走 request 封装避免循环依赖）
+export const authApi = {
+  login: (data) => {
+    return new Promise((resolve, reject) => {
+      uni.request({
+        url: BASE_URL + '/api/app-user/login',
+        method: 'POST',
+        data,
+        header: { 'Content-Type': 'application/json' },
+        success: (res) => {
+          if (res.statusCode === 200 && (res.data.code === 200 || res.data.code === 0)) {
+            resolve(res.data.data)
+          } else {
+            reject(new Error(res.data.message || '登录失败'))
+          }
+        },
+        fail: (e) => reject(new Error('网络请求失败')),
+      })
+    })
+  },
+  register: (data) => {
+    return new Promise((resolve, reject) => {
+      uni.request({
+        url: BASE_URL + '/api/app-user/register',
+        method: 'POST',
+        data,
+        header: { 'Content-Type': 'application/json' },
+        success: (res) => {
+          if (res.statusCode === 200 && (res.data.code === 200 || res.data.code === 0)) {
+            resolve(res.data.data)
+          } else {
+            reject(new Error(res.data.message || '注册失败'))
+          }
+        },
+        fail: (e) => reject(new Error('网络请求失败')),
+      })
+    })
+  },
+  getUserInfo: () => request('/api/app-user/info', {}, { needAuth: true }),
+  updateProfile: (data) => request('/api/app-user/profile', data, { method: 'PUT', needAuth: true }),
+}
+
+export { BASE_URL }
 export default request

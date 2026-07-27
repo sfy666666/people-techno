@@ -7,15 +7,15 @@
     </view>
 
     <!-- 用户信息卡片 -->
-    <view class="user-card">
-      <view class="user-avatar">
+    <view class="user-card" @tap="onUserCard">
+      <view class="user-avatar" :style="isLogin ? '' : 'background:#1a1a1a'">
         <text class="avatar-text">{{ userInitial }}</text>
       </view>
       <view class="user-info">
-        <view class="user-name">{{ isLogin ? userInfo.nickname : '未登录' }}</view>
-        <view class="user-desc">{{ isLogin ? userInfo.desc : '点击登录以体验更多功能' }}</view>
+        <view class="user-name">{{ isLogin ? userInfo.nickname : '点击登录' }}</view>
+        <view class="user-desc">{{ isLogin ? '已加入百姓数码' : '登录以体验更多功能' }}</view>
       </view>
-      <view class="user-action" @tap="onLogin">
+      <view class="user-action">
         <text>{{ isLogin ? '›' : '登录' }}</text>
       </view>
     </view>
@@ -54,89 +54,98 @@
       </view>
     </view>
 
+    <!-- 退出登录 -->
+    <view class="logout-btn" v-if="isLogin" @tap="handleLogout">
+      退出登录
+    </view>
+
     <view class="version-info">v1.0.0 · 百姓数码</view>
   </view>
 </template>
 
 <script>
-import { ref, computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
-
 export default {
-  setup() {
-    const statusBarHeight = ref(20)
-    const isLogin = ref(false)
-
-    const userInfo = ref({
-      nickname: '测评爱好者',
-      desc: '已加入 30 天'
-    })
-
-    const stats = ref({
-      collected: 12,
-      compared: 5,
-      viewed: 87
-    })
-
-    const menuList = ref([
-      { id: 'collect', label: '我的收藏', icon: '⭐', badge: '12' },
-      { id: 'history', label: '浏览历史', icon: '📜', badge: '' },
-      { id: 'compare', label: '机型对比', icon: '⚖️', badge: '5' },
-      { id: 'note', label: '我的笔记', icon: '📝', badge: '' },
-      { id: 'feedback', label: '意见反馈', icon: '💬', badge: '' },
-      { id: 'about', label: '关于应用', icon: 'ℹ️', badge: 'v1.0.0' },
-      { id: 'clear', label: '清除缓存', icon: '🗑️', badge: '2.3M' }
-    ])
-
-    const userInitial = computed(() => {
-      return isLogin.value ? userInfo.value.nickname.charAt(0) : '👤'
-    })
-
-    onLoad(() => {
-      try {
-        const sysInfo = uni.getSystemInfoSync()
-        statusBarHeight.value = sysInfo.statusBarHeight || 20
-      } catch (e) {
-        console.warn(e)
-      }
-    })
-
-    const onLogin = () => {
-      if (isLogin.value) return
-      uni.showModal({
-        title: '登录提示',
-        content: '登录功能开发中，敬请期待',
-        showCancel: false
-      })
+  data() {
+    return {
+      statusBarHeight: 20,
+      isLogin: false,
+      userInfo: { nickname: '', username: '', avatar: '' },
+      stats: { collected: 0, compared: 0, viewed: 0 },
+      menuList: [
+        { id: 'collect', label: '我的收藏', icon: '⭐' },
+        { id: 'history', label: '浏览历史', icon: '📜' },
+        { id: 'compare', label: '机型对比', icon: '⚖️' },
+        { id: 'note', label: '我的笔记', icon: '📝' },
+        { id: 'feedback', label: '意见反馈', icon: '💬' },
+        { id: 'clear', label: '清除缓存', icon: '🗑️' },
+      ],
     }
-
-    const onMenuTap = (item) => {
+  },
+  computed: {
+    userInitial() {
+      if (!this.isLogin) return '👤'
+      const name = this.userInfo.nickname || this.userInfo.username || ''
+      return name ? name.charAt(0).toUpperCase() : '?'
+    },
+  },
+  onShow() {
+    try {
+      const sysInfo = uni.getSystemInfoSync()
+      this.statusBarHeight = sysInfo.statusBarHeight || 20
+    } catch (e) {}
+    this.checkLogin()
+  },
+  methods: {
+    checkLogin() {
+      const token = uni.getStorageSync('pt_token')
+      const stored = uni.getStorageSync('pt_user')
+      if (token && stored) {
+        this.isLogin = true
+        this.userInfo = stored
+      } else {
+        this.isLogin = false
+        this.userInfo = { nickname: '', username: '', avatar: '' }
+      }
+    },
+    onUserCard() {
+      if (!this.isLogin) {
+        uni.navigateTo({ url: '/pages/user/login' })
+      }
+    },
+    onMenuTap(item) {
+      if (!this.isLogin) {
+        uni.showToast({ title: '请先登录', icon: 'none' })
+        setTimeout(() => uni.navigateTo({ url: '/pages/user/login' }), 500)
+        return
+      }
       if (item.id === 'clear') {
         uni.showModal({
           title: '清除缓存',
           content: '确定要清除缓存数据吗？',
           success: (res) => {
-            if (res.confirm) {
-              uni.showToast({ title: '已清除', icon: 'success' })
-            }
-          }
+            if (res.confirm) uni.showToast({ title: '已清除', icon: 'success' })
+          },
         })
         return
       }
       uni.showToast({ title: `${item.label} 功能开发中`, icon: 'none' })
-    }
-
-    return {
-      statusBarHeight,
-      isLogin,
-      userInfo,
-      stats,
-      menuList,
-      userInitial,
-      onLogin,
-      onMenuTap
-    }
-  }
+    },
+    handleLogout() {
+      uni.showModal({
+        title: '退出登录',
+        content: '确定要退出当前账号吗？',
+        success: (res) => {
+          if (res.confirm) {
+            uni.removeStorageSync('pt_token')
+            uni.removeStorageSync('pt_user')
+            this.isLogin = false
+            this.userInfo = { nickname: '', username: '', avatar: '' }
+            uni.showToast({ title: '已退出', icon: 'success' })
+          }
+        },
+      })
+    },
+  },
 }
 </script>
 
@@ -158,7 +167,6 @@ export default {
   justify-content: center;
   padding: 20rpx 30rpx;
   background-color: #000000;
-
   .nav-title {
     font-size: 32rpx;
     font-weight: 600;
@@ -166,7 +174,6 @@ export default {
   }
 }
 
-/* 用户卡片 */
 .user-card {
   display: flex;
   align-items: center;
@@ -187,7 +194,6 @@ export default {
   justify-content: center;
   margin-right: 24rpx;
   flex-shrink: 0;
-
   .avatar-text {
     font-size: 48rpx;
     color: #000000;
@@ -197,14 +203,12 @@ export default {
 
 .user-info {
   flex: 1;
-
   .user-name {
     font-size: 34rpx;
     font-weight: 600;
     color: #ffffff;
     margin-bottom: 10rpx;
   }
-
   .user-desc {
     font-size: 24rpx;
     color: rgba(255, 255, 255, 0.6);
@@ -220,7 +224,6 @@ export default {
   border: 1rpx solid rgba(74, 222, 128, 0.3);
 }
 
-/* 统计 */
 .stats-section {
   display: flex;
   align-items: center;
@@ -236,14 +239,12 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-
   .stat-value {
     font-size: 40rpx;
     font-weight: 700;
     color: #4ade80;
     margin-bottom: 8rpx;
   }
-
   .stat-label {
     font-size: 24rpx;
     color: #999999;
@@ -256,7 +257,6 @@ export default {
   background-color: #1a1a1a;
 }
 
-/* 菜单 */
 .menu-section {
   margin: 0 30rpx;
 }
@@ -274,12 +274,9 @@ export default {
   justify-content: space-between;
   padding: 30rpx 30rpx;
   border-bottom: 1rpx solid #1a1a1a;
-  transition: background-color 0.2s;
-
   &:last-child {
     border-bottom: none;
   }
-
   &:active {
     background-color: #1a1a1a;
   }
@@ -288,12 +285,10 @@ export default {
 .menu-left {
   display: flex;
   align-items: center;
-
   .menu-icon {
     font-size: 36rpx;
     margin-right: 20rpx;
   }
-
   .menu-label {
     font-size: 28rpx;
     color: #ffffff;
@@ -303,7 +298,6 @@ export default {
 .menu-right {
   display: flex;
   align-items: center;
-
   .menu-badge {
     font-size: 24rpx;
     color: #4ade80;
@@ -312,7 +306,6 @@ export default {
     border-radius: 20rpx;
     margin-right: 16rpx;
   }
-
   .menu-arrow {
     font-size: 36rpx;
     color: #666666;
@@ -320,9 +313,22 @@ export default {
   }
 }
 
+.logout-btn {
+  margin: 40rpx 30rpx 0;
+  height: 96rpx;
+  background: #1a0a0a;
+  border: 1rpx solid rgba(248, 113, 113, 0.3);
+  border-radius: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  color: #f87171;
+}
+
 .version-info {
   text-align: center;
-  margin-top: 60rpx;
+  margin-top: 40rpx;
   font-size: 22rpx;
   color: #444444;
 }
