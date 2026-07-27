@@ -1,12 +1,12 @@
 <template>
   <view class="history-page">
-    <view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
+    <view class="status-bar" :style="{ height: statusBarHeight + 20 + 'px' }"></view>
 
     <!-- 导航栏 -->
     <view class="nav-bar">
       <view class="nav-back" @tap="goBack">‹</view>
       <view class="nav-title">浏览历史</view>
-      <view class="nav-clear" v-if="historyList.length > 0" @tap="handleClear">清空</view>
+      <view class="nav-clear" v-if="historyList.length >= 0" @tap="handleClear">清空</view>
     </view>
 
     <!-- 列表 -->

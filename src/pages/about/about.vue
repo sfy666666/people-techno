@@ -32,7 +32,7 @@
         <view class="stat-label">对比记录</view>
       </view>
       <view class="stat-divider"></view>
-      <view class="stat-item">
+      <view class="stat-item" @tap="goHistory">
         <view class="stat-value">{{ stats.viewed }}</view>
         <view class="stat-label">浏览历史</view>
       </view>
@@ -64,6 +64,8 @@
 </template>
 
 <script>
+import { historyApi } from '@/utils/request.js'
+
 export default {
   data() {
     return {
@@ -102,10 +104,23 @@ export default {
       if (token && stored) {
         this.isLogin = true
         this.userInfo = stored
+        this.loadStats()
       } else {
         this.isLogin = false
         this.userInfo = { nickname: '', username: '', avatar: '' }
+        this.stats = { collected: 0, compared: 0, viewed: 0 }
       }
+    },
+    async loadStats() {
+      try {
+        const list = await historyApi.list()
+        this.stats.viewed = (list || []).length
+      } catch (e) {
+        this.stats.viewed = 0
+      }
+    },
+    goHistory() {
+      uni.navigateTo({ url: '/pages/user/history' })
     },
     onUserCard() {
       if (!this.isLogin) {
