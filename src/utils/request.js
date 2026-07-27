@@ -3,8 +3,11 @@
  * 所有 API 调用统一经过此文件
  */
 
-// API 基础地址
-const BASE_URL = 'http://localhost:8080'
+// API 基础地址（真机预览需改为电脑局域网IP）
+// const BASE_URL = 'http://localhost:8080'
+//外网映射地址  先执行命令开启外网映射才能访问 命令行：ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=60 -R 80:localhost:8080 serveo.net
+const BASE_URL = 'https://8ced6edcdb676cc4-122-234-78-103.serveousercontent.com'
+
 
 // token 读取辅助（避免直接引用 store）
 function getToken() {
@@ -145,7 +148,7 @@ export const authApi = {
 
 // 收藏/历史 API（需要登录）
 export const historyApi = {
-  add: (phoneId) => request('/api/app-user/history/add', { phoneId }, { method: 'POST', needAuth: true }),
+  add: (phoneId) => request('/api/app-user/history/add', {}, { method: 'POST', data: { phoneId }, needAuth: true }),
   list: () => request('/api/app-user/history/list', {}, { needAuth: true, loading: false }),
   clear: () => request('/api/app-user/history/clear', {}, { method: 'DELETE', needAuth: true }),
   remove: (phoneId) => request(`/api/app-user/history/${phoneId}`, {}, { method: 'DELETE', needAuth: true }),
