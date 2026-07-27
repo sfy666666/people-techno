@@ -108,7 +108,15 @@
           @tap="goPhoneDetail(phone)"
         >
           <view class="phone-image-wrap">
-            <view class="phone-image" :style="{ background: phone.imageColor }">
+            <!-- 有封面图则显示图片，无则渲染 CSS 手机图形 -->
+            <image
+              v-if="phone.coverImage"
+              class="hero-phone-img"
+              :src="phone.coverImage"
+              mode="aspectFit"
+              :fade-show="true"
+            />
+            <view v-else class="phone-image" :style="{ background: phone.imageColor }">
               <view class="phone-camera-dot"></view>
               <view class="phone-camera-dot"></view>
               <view class="phone-camera-dot"></view>
@@ -191,6 +199,7 @@ export default {
             tags = p.tags.split(',').filter(Boolean)
           }
           return {
+            ...p,
             id: p.id,
             name: p.name,
             brand: p.brand,
@@ -198,6 +207,7 @@ export default {
             imageColor: p.imageColor || '#2a2a2a',
             score: p.score || '',
             scoreLabel: p.scoreLabel || '',
+            coverImage: p.coverImage,
             tags,
           }
         })
@@ -578,6 +588,7 @@ export default {
   flex-shrink: 0;
 }
 
+.hero-phone-img { width: 100%; height: 100%; border-radius: 24rpx; }
 .phone-image {
   width: 100%;
   height: 100%;
