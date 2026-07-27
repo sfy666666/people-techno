@@ -65,6 +65,33 @@
         "navigationBarTextStyle": "white",
         "navigationBarBackgroundColor": "#000000"
       }
+    },
+    {
+      "path": "pages/category/charge",
+      "style": {
+        "navigationBarTitleText": "充电 屏幕",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000"
+      }
+    },
+    {
+      "path": "pages/rank/battery",
+      "style": {
+        "navigationBarTitleText": "续航排行榜",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000"
+      }
+    },
+    {
+      "path": "pages/rank/benchmark",
+      "style": {
+        "navigationBarTitleText": "性能排行榜",
+        "backgroundColor": "#000000",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#000000"
+      }
     }
   ],
   "globalStyle": {

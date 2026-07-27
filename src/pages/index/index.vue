@@ -115,7 +115,7 @@
             </view>
           </view>
           <view class="phone-info">
-            <view class="phone-name">{{ phone.brand=='Apple' ? phone.name : (phone.brand + ' ' + phone.name) }}</view>
+            <view class="phone-name">{{ getPhoneName(phone) }}</view>
             <view class="phone-brand">{{ phone.brand }}</view>
             <view class="phone-tags">
               <text v-for="tag in phone.tags" :key="tag" class="phone-tag">{{ tag }}</text>
@@ -153,13 +153,16 @@ export default {
 
     const gridList = ref([
       { id: 'perf', label: '综合性能', icon: '🚀', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'perf' },
-      { id: 'battery', label: '续航', icon: '🔋', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/category/category', type: 'battery' },
-      { id: 'charge', label: '充电 屏幕', icon: '⚡', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'screen' },
+      { id: 'battery', label: '续航', icon: '🔋', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/rank/battery' },
+      { id: 'charge', label: '充电 屏幕', icon: '⚡', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/charge' },
       { id: 'phone', label: '机型', icon: '📱', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/phone/list' },
-      { id: 'cpu', label: '处理器性能', icon: '🧠', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/category/category', type: 'cpu' },
+      { id: 'cpu', label: '处理器性能', icon: '🧠', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/rank/benchmark' },
       // { id: 'flash', label: '闪小白', icon: '⚙️', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'flash' }
     ])
-
+    const getPhoneName = (phone) => {
+      if(phone.brand === 'Apple') return phone.name
+      return phone.name.includes(phone.brand) ? phone.name : (phone.brand + ' ' + phone.name)
+    }
     // 加载首页数据
     const loadHomeData = async () => {
       loading.value = true
@@ -274,6 +277,7 @@ export default {
       goMorePhone,
       goPhoneDetail,
       goSearch,
+      getPhoneName
     }
   }
 }

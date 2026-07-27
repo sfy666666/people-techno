@@ -88,6 +88,19 @@ export const api = {
 
   // 热搜榜 (period: today|week)
   getHotRank: (period = 'today') => request('/api/hot-rank', { period }),
+
+  // 处理器性能排行榜（单核/多核/安兔兔）
+  getBenchmarkRank: (sortType = 'single_core') =>
+    request(`/api/phone/benchmark-rank?sortType=${sortType}`),
+
+  // 续航排行榜（真实数据库数据，按综合续航降序）
+  getBatteryRank: () => request('/api/phone/battery-rank'),
+
+  // 充电排行榜（按有线+无线总功率降序）
+  getChargeRank: () => request('/api/phone/charge-rank'),
+
+  // 屏幕排行榜（按峰值亮度 nits 降序）
+  getScreenRank: () => request('/api/phone/screen-rank'),
 }
 
 export default request

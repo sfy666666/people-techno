@@ -81,17 +81,13 @@
     <scroll-view
       scroll-y
       class="phone-scroll"
+      lower-threshold="80"
       :refresher-enabled="true"
       :refresher-triggered="refreshing"
       refresher-default-style="none"
       @refresherrefresh="onPullDown"
       @scrolltolower="loadMore"
     >
-      <!-- 自定义下拉样式 -->
-      <view slot="refresher" class="refresh-tip" :class="{ active: refreshing }">
-        <text v-if="refreshing">🔄 刷新中...</text>
-        <text v-else>↓ 下拉刷新</text>
-      </view>
 
       <!-- 骨架屏 -->
       <view v-if="loading && phoneList.length === 0" class="phone-grid">
@@ -115,7 +111,9 @@
             <view class="phone-camera-dot"></view>
             <view class="phone-camera-dot"></view>
           </view>
-          <view class="phone-item-name">{{ phone.name }}</view>
+          <view class="phone-item-name">
+            <text>{{getPhoneName(phone)}} </text>
+          </view>
           <view class="phone-item-brand">{{ phone.brand }}</view>
           <view class="phone-item-tags">
             <text v-for="tag in (phone.tags || []).slice(0, 2)" :key="tag" class="phone-tag-sm">{{ tag }}</text>
@@ -146,7 +144,7 @@
 
 <script>
 import { ref, computed } from 'vue'
-import { onLoad, onReachBottom, onPullDownRefresh } from '@dcloudio/uni-app'
+import { onLoad, onPullDownRefresh } from '@dcloudio/uni-app'
 import { api } from '../../utils/request.js'
 
 export default {
@@ -201,6 +199,11 @@ export default {
         processor: p.processor || '',
         tags: Array.isArray(p.tags) ? p.tags : (typeof p.tags === 'string' && p.tags ? p.tags.split(',').filter(Boolean) : []),
       }))
+    }
+
+    const getPhoneName = (phone) => {
+      if(phone.brand === 'Apple') return phone.name
+      return phone.name.includes(phone.brand) ? phone.name : (phone.brand + ' ' + phone.name)
     }
 
     // 是否有更多数据
@@ -302,10 +305,7 @@ export default {
       })
     }
 
-    // 上拉加载更多（必须在 setup 顶层）
-    onReachBottom(() => {
-      loadMore()
-    })
+    // 上拉加载更多（scroll-view 内通过 @scrolltolower 触发）
 
     onLoad(() => {
       loadPhones(true)
@@ -314,7 +314,7 @@ export default {
     const goDetail = (phone) => {
       if (!phone) return
       uni.navigateTo({
-        url: `/pages/phone/detail?id=${phone.id}&name=${encodeURIComponent(phone.name)}`,
+        url: `/pages/phone/detail?id=${phone.id}&name=${encodeURIComponent(phone.name)}&brand=${encodeURIComponent(phone.brand)}&price=${phone.price || 0}`,
       })
     }
 
@@ -354,6 +354,7 @@ export default {
       selectPrice,
       loadMore,
       onPullDown,
+      getPhoneName
     }
   },
 }
@@ -361,13 +362,16 @@ export default {
 
 <style lang="scss" scoped>
 .phone-list-page {
-  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
   background-color: #000000;
-  position: relative;
 }
 
 .search-bar {
   padding: 10rpx 30rpx 20rpx;
+  background-color: #000000;
+  flex-shrink: 0;
 }
 
 .search-input-wrap {
@@ -403,6 +407,8 @@ export default {
   display: flex;
   padding: 0 30rpx 20rpx;
   gap: 20rpx;
+  background-color: #000000;
+  flex-shrink: 0;
 }
 
 .filter-tab {
@@ -478,8 +484,10 @@ export default {
 }
 
 .phone-scroll {
-  height: calc(100vh - 280rpx);
-  padding: 0 30rpx;
+  flex: 1;
+  padding: 0 30rpx 60rpx;
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .phone-grid {
@@ -487,6 +495,7 @@ export default {
   grid-template-columns: repeat(2, 1fr);
   gap: 24rpx;
   padding-top: 10rpx;
+  padding-bottom: 80rpx;
 }
 
 .phone-item {
