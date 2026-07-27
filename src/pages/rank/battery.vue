@@ -2,8 +2,13 @@
   <view class="battery-rank-page">
 
     <!-- 榜单列表 -->
-    <scroll-view scroll-y class="rank-list" :style="{ height: 'calc(100vh - ' + (10) + 'px)' }">
-      <view v-for="(item, index) in rankList" :key="item.id" @tap="goDetail(item)">
+    <scroll-view
+      scroll-y
+      class="rank-list"
+      :style="{ height: 'calc(100vh - 10px)' }"
+      @scrolltolower="onLoadMore"
+    >
+      <view v-for="(item, index) in rankList" :key="item.id + '_' + index" @tap="goDetail(item)">
         <view class="rank-item">
           <!-- 排名数字 -->
           <view class="rank-num" :class="{ 'top3': index < 3 }">
@@ -45,102 +50,110 @@
         </view>
       </view>
 
-
       <!-- 底部提示 -->
       <view class="list-footer">
-        <text>— 共 {{ rankList.length }} 款机型 —</text>
+        <view v-if="loadingMore" class="loading-more">
+          <text class="loading-text">加载中...</text>
+        </view>
+        <text v-else>— 共 {{ rankList.length }} 款机型 —</text>
       </view>
     </scroll-view>
   </view>
 </template>
 
-<script>
+<script setup>
 import { ref, computed, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { api } from '../../utils/request.js'
 
-export default {
-  setup() {
-    const statusBarHeight = ref(44)
-    const rankList = ref([])
-    const loading = ref(false)
+const statusBarHeight = ref(20)
+const rankList = ref([])
+const loading = ref(false)
+const loadingMore = ref(false)
 
-    // 计算最大续航时长用于进度条
-    const maxDuration = computed(() => {
-      if (rankList.value.length === 0) return 10
-      return Math.max(...rankList.value.map(item => item.duration))
-    })
+// 分页
+const currentPage = ref(1)
+const pageSize = 20
+const total = ref(0)
 
-    // 获取进度条颜色
-    const getBarColor = (index) => {
-      if (index === 0) return 'linear-gradient(90deg, #8B5CF6, #A78BFA)'
-      if (index === 1) return 'linear-gradient(90deg, #6366F1, #818CF8)'
-      if (index === 2) return 'linear-gradient(90deg, #3B82F6, #60A5FA)'
-      return 'linear-gradient(90deg, #4ADE80, #86EFAC)'
+const hasMore = computed(() => rankList.value.length < total.value)
+
+const maxDuration = computed(() => {
+  if (rankList.value.length === 0) return 10
+  return Math.max(...rankList.value.map(item => parseFloat(item.duration)))
+})
+
+// 进度条颜色：top3 紫/靛/蓝，其他绿色
+const getBarColor = (index) => {
+  if (index === 0) return 'linear-gradient(90deg, #8B5CF6, #A78BFA)'
+  if (index === 1) return 'linear-gradient(90deg, #6366F1, #818CF8)'
+  if (index === 2) return 'linear-gradient(90deg, #3B82F6, #60A5FA)'
+  return 'linear-gradient(90deg, #4ADE80, #86EFAC)'
+}
+
+// 加载数据（分页）
+async function loadRankData(page = 1) {
+  if (page === 1) {
+    loading.value = true
+  } else {
+    loadingMore.value = true
+  }
+  try {
+    const res = await api.getBatteryRank({ page, pageSize })
+    const data = res.list || []
+    total.value = res.total || 0
+
+    const mapped = (data || []).map((phone) => ({
+      id: phone.id,
+      name: phone.name,
+      spec: phone.spec || '',
+      duration: phone.duration,
+      bgColor: phone.bgColor || phone.imageColor,
+      coverImage: phone.coverImage
+    }))
+
+    if (page === 1) {
+      rankList.value = mapped
+    } else {
+      rankList.value.push(...mapped)
     }
-
-    // 加载续航排行数据（真实数据库：按视频播放时长降序）
-    const loadRankData = async () => {
-      loading.value = true
-      try {
-        const list = await api.getBatteryRank()
-        rankList.value = (list || []).map((phone) => ({
-          id: phone.id,
-          name: phone.name,
-          spec: phone.spec || '',
-          duration: phone.duration,
-          bgColor: phone.bgColor || phone.imageColor,
-          coverImage: phone.coverImage
-        }))
-      } catch (err) {
-        console.error('加载续航排行失败:', err)
-        uni.showToast({ title: '加载失败', icon: 'none' })
-      } finally {
-        loading.value = false
-      }
-    }
-
-    // 返回上一页
-    const goBack = () => {
-      uni.navigateBack()
-    }
-
-    // 跳转到详情页
-    const goDetail = (item) => {
-      uni.navigateTo({
-        url: `/pages/phone/detail?id=${item.id}&name=${encodeURIComponent(item.name)}&brand=${encodeURIComponent(item.brand)}`
-      })
-    }
-
-    // 显示信息
-    const showInfo = (item) => {
-      uni.showModal({
-        title: item.name,
-        content: `续航时长: ${item.duration}小时\n${item.spec}`,
-        showCancel: false
-      })
-    }
-
-    onLoad(() => {
-      // 获取状态栏高度
-      const sysInfo = uni.getSystemInfoSync()
-      statusBarHeight.value = sysInfo.statusBarHeight || 20
-
-      loadRankData()
-    })
-
-    return {
-      statusBarHeight,
-      rankList,
-      loading,
-      maxDuration,
-      getBarColor,
-      goBack,
-      goDetail,
-      showInfo
-    }
+    currentPage.value = page
+  } catch (err) {
+    console.error('加载续航排行失败:', err)
+    uni.showToast({ title: '加载失败', icon: 'none' })
+  } finally {
+    loading.value = false
+    loadingMore.value = false
   }
 }
+
+// 上拉加载更多
+function onLoadMore() {
+  if (!hasMore.value || loadingMore.value) return
+  loadRankData(currentPage.value + 1)
+}
+
+// 跳转到详情页
+function goDetail(item) {
+  uni.navigateTo({
+    url: `/pages/phone/detail?id=${item.id}&name=${encodeURIComponent(item.name)}`
+  })
+}
+
+// 显示信息
+function showInfo(item) {
+  uni.showModal({
+    title: item.name,
+    content: `续航时长: ${item.duration}小时\n${item.spec}`,
+    showCancel: false
+  })
+}
+
+onLoad(() => {
+  const sysInfo = uni.getSystemInfoSync()
+  statusBarHeight.value = sysInfo.statusBarHeight || 20
+  loadRankData(1)
+})
 </script>
 
 <style lang="scss" scoped>
@@ -149,58 +162,11 @@ export default {
   background-color: #0a0a0a;
 }
 
-.nav-bar {
-  background-color: #0a0a0a;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.nav-content {
-  height: 50px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-}
-
-.back-btn {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.back-icon {
-  color: #fff;
-  font-size: 20px;
-}
-
-.nav-title {
-  color: #fff;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.nav-right {
-  min-width: 60px;
-  text-align: right;
-}
-
-.unit-label {
-  color: #888;
-  font-size: 12px;
-}
-
 .rank-list {
   padding: 0 12px 20px;
 }
 
 .rank-item {
-  // background-color: #141414;
-  // border-radius: 12px;
-  // padding: 12px 16px;
   margin-bottom: 8px;
   display: flex;
   align-items: center;
@@ -337,5 +303,13 @@ export default {
   padding: 20px 0;
   color: #666;
   font-size: 12px;
+}
+
+.loading-more {
+  padding: 8px 0;
+}
+
+.loading-text {
+  color: #888;
 }
 </style>

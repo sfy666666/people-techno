@@ -6,7 +6,7 @@
 // API 基础地址（真机预览需改为电脑局域网IP）
 // const BASE_URL = 'http://localhost:8080'
 //外网映射地址  先执行命令开启外网映射才能访问 命令行：ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=60 -R 80:localhost:8080 serveo.net
-const BASE_URL = 'https://8ced6edcdb676cc4-122-234-78-103.serveousercontent.com'
+const BASE_URL = 'https://42800ff5188eec6b-122-234-78-103.serveousercontent.com'
 
 
 // token 读取辅助（避免直接引用 store）
@@ -99,7 +99,7 @@ export const api = {
   getHotRank: (period = 'today') => request('/api/hot-rank', { period }),
   getBenchmarkRank: (sortType = 'single_core') =>
     request(`/api/phone/benchmark-rank?sortType=${sortType}`),
-  getBatteryRank: () => request('/api/phone/battery-rank'),
+  getBatteryRank: (params = {}) => request('/api/phone/battery-rank', params),
   getChargeRank: () => request('/api/phone/charge-rank'),
   getScreenRank: () => request('/api/phone/screen-rank'),
 }
