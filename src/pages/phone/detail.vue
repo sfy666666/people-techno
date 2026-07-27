@@ -149,7 +149,7 @@
       </view>
       <!-- <view class="bottom-btn" @tap="onBuy"> -->
       <view class="bottom-btn">
-        <text>{{ phone.brand=='Apple' ? phone.name : (phone.brand + ' ' + phone.name) }} </text>
+        <text>{{ getPhoneName(phone) }}</text>
       </view>
     </view>
   </view>
@@ -198,6 +198,10 @@ export default {
     const batteryTests = ref([])
     const screenItems = ref([])
     const otherItems = ref([])
+    const getPhoneName = (phone) => {
+      if(phone.brand === 'Apple') return phone.name
+      return phone.name.includes(phone.brand) ? phone.name : (phone.brand + ' ' + phone.name)
+    }
 
     // 加载详情数据
     const loadDetail = async (id) => {
@@ -379,6 +383,7 @@ export default {
       toggleCollect,
       onCompare,
       onBuy,
+      getPhoneName,
     }
   }
 }
