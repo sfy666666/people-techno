@@ -230,19 +230,19 @@
 
     <!-- 底部对比浮窗 -->
     <view
-      v-if="storeRef.value.length > 0"
+      v-if="storeRef.listSync.length > 0"
       class="compare-float"
       :class="{ expanded: floatExpanded }"
       @tap="floatExpanded = !floatExpanded"
     >
       <view class="float-main">
-        <text class="float-badge">{{ storeRef.value.length }}</text>
+        <text class="float-badge">{{ storeRef.listSync.length }}</text>
         <text class="float-label">对比</text>
         <text class="float-arrow">{{ floatExpanded ? '▼' : '▲' }}</text>
       </view>
       <view v-if="floatExpanded" class="float-list">
         <view
-          v-for="phone in storeRef.value.listSync"
+          v-for="phone in storeRef.listSync"
           :key="phone.id"
           class="float-item"
           @tap.stop="onFloatRemove(phone.id)"

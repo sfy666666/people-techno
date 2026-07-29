@@ -6,7 +6,7 @@
 // API 基础地址（真机预览需改为电脑局域网IP）
 // const BASE_URL = 'http://192.168.1.36:8080'
 //外网映射地址  先执行命令开启外网映射才能访问 命令行：ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=60 -R 80:localhost:8080 serveo.net
-const BASE_URL = 'https://silent-unit-4zowu.trybore.com'
+const BASE_URL = 'https://green-dream-9as8t.trybore.com'
 
 
 // token 读取辅助（避免直接引用 store）

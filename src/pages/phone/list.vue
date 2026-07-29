@@ -106,7 +106,13 @@
           class="phone-item"
           @tap="goDetail(phone)"
         >
-          <view class="phone-item-image" :style="{ background: phone.imageColor || phone.bgColor || '#1a1a1a' }">
+          <image
+              v-if="phone.coverImage"
+              class="phone-item-image"
+              :src="phone.coverImage"
+              mode="aspectFit"
+          />
+          <view v-else class="phone-item-image" :style="{ background: phone.imageColor || phone.bgColor || '#1a1a1a' }">
             <view class="phone-camera-dot"></view>
             <view class="phone-camera-dot"></view>
             <view class="phone-camera-dot"></view>
@@ -188,6 +194,7 @@ export default {
     const parseList = (raw) => {
       const arr = Array.isArray(raw) ? raw : (raw && (raw.list || raw.records) ? (raw.list || raw.records) : [])
       return arr.map(p => ({
+        ...p,
         id: p.id,
         name: p.name,
         brand: p.brand,
@@ -294,7 +301,7 @@ export default {
     }
 
     // 品牌选项：固定常用品牌
-    const brandOptions = ['Apple', 'Samsung', 'HUAWEI', 'OPPO', 'vivo', '小米', '一加', 'iQOO', 'realme', 'Redmi', '荣耀', '中兴', '联想']
+    const brandOptions = ['iPhone', '三星', '华为', 'OPPO', 'vivo', '小米', '一加', 'iQOO', '真我', '红米', '荣耀', '中兴', '联想']
 
     // 下拉刷新
     const onPullDown = () => {
@@ -496,9 +503,11 @@ export default {
   gap: 24rpx;
   padding-top: 10rpx;
   padding-bottom: 80rpx;
+  width: 100%;
 }
 
 .phone-item {
+  width: 340rpx;
   background-color: #0a0a0a;
   border-radius: 20rpx;
   padding: 24rpx;
