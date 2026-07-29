@@ -10,11 +10,22 @@ people-techno/
 │   ├── pages/                    # 页面
 │   │   ├── index/index.vue       # 首页（轮播+3x2网格+卡片列表）
 │   │   ├── news/news.vue         # 最新动态（Tab分类）
-│   │   ├── about/about.vue       # 关于/个人中心
+│   │   ├── about/about.vue       # 个人中心（用户信息/收藏/历史/菜单）
 │   │   ├── phone/
-│   │   │   ├── list.vue          # 更多机型（搜索+筛选）
-│   │   │   └── detail.vue        # 机型详情（评分+参数+跑分）
-│   │   └── category/category.vue # 分类通用页
+│   │   │   ├── list.vue          # 更多机型（搜索+品牌/排序/价格筛选）
+│   │   │   └── detail.vue        # 机型详情（基础数据/游戏/处理器/续航/屏幕）
+│   │   ├── category/
+│   │   │   ├── category.vue      # 综合性能榜（游戏帧率+功耗排行榜）
+│   │   │   └── charge.vue        # 充电排行榜（有线/无线/快充表现）
+│   │   ├── compare/compare.vue   # 机型对比（多机参数横向对比）
+│   │   ├── rank/
+│   │   │   ├── battery.vue       # 续航排行榜（使用时长排名）
+│   │   │   └── benchmark.vue     # 跑分排行榜（CPU/GPU性能排名）
+│   │   └── user/
+│   │       ├── favorite.vue      # 我的收藏（已收藏的机型列表）
+│   │       ├── history.vue       # 浏览历史（最近查看的机型记录）
+│   │       ├── login.vue         # 登录（用户名密码登录）
+│   │       └── register.vue      # 注册（新用户注册）
 │   ├── static/                   # 静态资源
 │   │   └── tabbar/               # 6 个 Tabbar 图标（81x81 PNG）
 │   ├── components/               # 公共组件
