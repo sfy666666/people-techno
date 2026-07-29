@@ -395,7 +395,7 @@ export default {
       if (!p || !p.id) return
       const result = compareStore.add({ id: p.id, name: p.name, brand: p.brand, coverImage: p.coverImage, bgColor: p.bgColor, price: p.price })
       if (result.ok) {
-        uni.showToast({ title: '已加入对比', icon: 'success' })
+        uni.navigateTo({ url: '/pages/compare/compare' })
       } else {
         uni.showToast({ title: result.msg, icon: 'none' })
       }

@@ -12,7 +12,8 @@
             <text class="title-icon">📰</text>
             <text>数据库动态</text>
           </view>
-          <view class="more-link" @tap="goNews">更多 ›</view>
+          <view class="more-link" @tap="goNews" v-if="!newsExpanded && newsList.length >= 4">更多 ›</view>
+          <view class="more-link" @tap="collapseNews" v-if="newsExpanded">收起 ‹</view>
         </view>
 
         <view v-if="newsLoading" class="news-skeleton">
@@ -122,6 +123,7 @@ export default {
     const rankList = ref([])
     const newsLoading = ref(false)
     const newsList = ref([])
+    const newsExpanded = ref(false)
 
     const tabs = [
       { id: 'today', label: '本日热搜' },
@@ -180,12 +182,12 @@ export default {
       }
     }
 
-    // 加载最新动态
+    // 加载最新动态（默认4条）
     const loadNews = async () => {
       newsLoading.value = true
       try {
-        const list = await api.getNews({ page: 1, size: 5 })
-        newsList.value = (list || []).slice(0, 4)
+        const list = await api.getNews({ limit: 4 })
+        newsList.value = list || []
       } catch (e) {
         console.error('加载动态失败:', e)
         newsList.value = []
@@ -213,10 +215,26 @@ export default {
       }
     }
 
-    // 查看更多动态
-    const goNews = () => {
-      // uni.switchTab({ url: '/pages/news/index' })
-      uni.showToast({ title: '暂无更多数据', icon: 'none' })
+    // 展开全部动态
+    const goNews = async () => {
+      if (newsExpanded.value) return
+      newsLoading.value = true
+      try {
+        const list = await api.getNews({ limit: 100 })
+        newsList.value = list || []
+        newsExpanded.value = true
+      } catch (e) {
+        console.error('加载全部动态失败:', e)
+        uni.showToast({ title: '加载失败', icon: 'none' })
+      } finally {
+        newsLoading.value = false
+      }
+    }
+
+    // 收起动态（回到4条）
+    const collapseNews = () => {
+      newsList.value = newsList.value.slice(0, 4)
+      newsExpanded.value = false
     }
 
     onShow(() => {
@@ -235,6 +253,8 @@ export default {
       onItemTap,
       newsLoading,
       newsList,
+      newsExpanded,
+      collapseNews,
       formatDate,
       onNewsTap,
       goNews,
@@ -247,6 +267,9 @@ export default {
 .news-page {
   min-height: 100vh;
   background-color: #000000;
+  overflow-x: hidden;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .status-bar {
@@ -287,6 +310,9 @@ export default {
 .rank-scroll {
   height: calc(100vh - 180rpx);
   padding: 20rpx 30rpx;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 
 .rank-list {
@@ -516,6 +542,7 @@ export default {
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
