@@ -147,10 +147,6 @@ export default {
       }
     },
     goCompare() {
-      if (compareStore.listSync.length === 0) {
-        uni.showToast({ title: '请先在详情页添加对比机型', icon: 'none' })
-        return
-      }
       uni.navigateTo({ url: '/pages/compare/compare' })
     },
     onMenuTap(item) {
@@ -163,10 +159,6 @@ export default {
         return
       }
       if (item.id === 'compare') {
-        if (compareStore.listSync.length === 0) {
-          uni.showToast({ title: '请先在详情页添加对比机型', icon: 'none' })
-          return
-        }
         uni.navigateTo({ url: '/pages/compare/compare' })
         return
       }
