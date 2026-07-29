@@ -94,6 +94,7 @@ function request(path, params = {}, options = {}) {
 export const api = {
   getHome: () => request('/api/home'),
   getPhoneList: (params) => request('/api/phone/list', params),
+  getPhoneSelectList: () => request('/api/phone/select-list'),
   getPhoneDetail: (id) => request(`/api/phone/detail/${id}`),
   getNews: (params) => request('/api/news', params),
   getHotRank: (period = 'today') => request('/api/hot-rank', { period }),

@@ -1,68 +1,85 @@
 <template>
-  <view class="compare-page">
+  <view class="compare-page" :style="{ paddingTop: (statusBarHeight + 188) + 'rpx' }">
     <!-- 自定义导航栏 -->
-    <view class="nav-bar">
-      <view class="nav-left" @tap="goBack">
-        <text class="icon">‹</text>
+    <view class="nav-bar" :style="{ top: statusBarHeight - 10 + 'rpx' }">
+      <view class="nav-top">
+        <view class="nav-left" @tap="goBack">
+          <text class="icon">‹</text>
+        </view>
+        <text class="nav-title">机型对比</text>
+        <view class="nav-right"></view>
       </view>
-      <text class="nav-title">机型对比</text>
-      <view class="nav-right" @tap="onClear">
-        <text class="clear-btn">清空</text>
+      <view class="nav-bottom">
+        <view class="clear-btn" @tap="onClear">清空</view>
       </view>
     </view>
 
-    <!-- 空白提示 -->
-    <view v-if="!loading && phones.length === 0" class="empty-tip">
-      <text class="empty-icon">⚖️</text>
-      <text class="empty-text">还没有添加对比机型</text>
-      <text class="empty-sub">在机型详情页点击「加入对比」</text>
-      <view class="empty-btn" @tap="goList">去挑选机型</view>
+    <!-- 顶部机型卡片 -->
+    <view class="phone-header">
+      <view class="phone-cards">
+        <view
+          v-for="(phone, idx) in phones"
+          :key="phone.id"
+          class="phone-card"
+          :style="{ background: phone.bgColor || '#1a1a2e' }"
+        >
+          <image
+            v-if="phone.coverImage"
+            class="phone-img"
+            :src="phone.coverImage"
+            mode="aspectFit"
+          />
+          <view v-else class="phone-img-placeholder">
+            <text>{{ phone.brand?.charAt(0) || '?' }}</text>
+          </view>
+          <view class="phone-info">
+            <text class="phone-name">{{ phone.brand }} {{ phone.name }}</text>
+            <text class="phone-price" v-if="phone.price">￥{{ phone.price.toLocaleString() }}</text>
+          </view>
+          <view class="remove-btn" @tap="onRemove(phone.id)">
+            <text>✕</text>
+          </view>
+          <view class="card-index">{{ idx + 1 }}</view>
+        </view>
+
+        <!-- 空槽位（始终显示到3个） -->
+        <view
+          v-for="n in emptySlots"
+          :key="'empty-' + n"
+          class="phone-card empty-slot"
+          @tap="showPhonePicker = true"
+        >
+          <text class="slot-plus">+</text>
+          <text class="slot-text">添加机型</text>
+        </view>
+      </view>
     </view>
 
-    <!-- 对比内容 -->
-    <template v-else>
-      <!-- 顶部机型卡片 -->
-      <view class="phone-header">
-        <view class="phone-cards">
-          <view
-            v-for="(phone, idx) in phones"
-            :key="phone.id"
-            class="phone-card"
-            :style="{ background: phone.bgColor || '#1a1a2e' }"
-          >
-            <image
-              v-if="phone.coverImage"
-              class="phone-img"
-              :src="phone.coverImage"
-              mode="aspectFit"
-            />
-            <view v-else class="phone-img-placeholder">
-              <text>{{ phone.brand?.charAt(0) || '?' }}</text>
-            </view>
-            <view class="phone-info">
-              <text class="phone-name">{{ phone.brand }} {{ phone.name }}</text>
-              <text class="phone-price" v-if="phone.price">￥{{ phone.price.toLocaleString() }}</text>
-            </view>
-            <view class="remove-btn" @tap="onRemove(phone.id)">
-              <text>✕</text>
-            </view>
-            <view class="card-index">{{ idx + 1 }}</view>
+      <!-- 选择机型弹窗 -->
+      <view v-if="showPhonePicker" class="picker-mask" @tap="showPhonePicker = false">
+        <view class="picker-panel" @tap.stop>
+          <view class="picker-header">
+            <text class="picker-title">选择机型</text>
+            <view class="picker-close" @tap="showPhonePicker = false">✕</view>
           </view>
-
-          <!-- 空槽位 -->
-          <view
-            v-for="n in emptySlots"
-            :key="'empty-' + n"
-            class="phone-card empty-slot"
-          >
-            <text class="slot-plus">+</text>
-            <text class="slot-text">添加机型</text>
-          </view>
+          <scroll-view scroll-y class="picker-list" :show-scrollbar="false">
+            <view
+              v-for="item in allPhoneList"
+              :key="item.id"
+              class="picker-item"
+              :class="{ disabled: compareStore.isIn(item.id) }"
+              @tap="onPickPhone(item)"
+            >
+              <view class="picker-phone-name">{{ item.brand }} {{ item.name }}</view>
+              <text v-if="compareStore.isIn(item.id)" class="picker-tip">已添加</text>
+            </view>
+            <view v-if="allPhoneList.length === 0" class="picker-empty">暂无机型数据</view>
+          </scroll-view>
         </view>
       </view>
 
-      <!-- Tab 切换 -->
-      <view class="tab-bar">
+      <!-- Tab 切换（有数据时显示） -->
+      <view v-if="phones.length > 0" class="tab-bar">
         <view
           v-for="tab in tabs"
           :key="tab.key"
@@ -76,13 +93,13 @@
       </view>
 
       <!-- 加载态 -->
-      <view v-if="loading" class="loading-wrap">
+      <view v-if="loading && phones.length > 0" class="loading-wrap">
         <view class="spinner" />
         <text>加载中…</text>
       </view>
 
-      <!-- 对比表 -->
-      <scroll-view v-else class="compare-scroll" scroll-x>
+      <!-- 对比表（有数据时显示） -->
+      <scroll-view v-if="phones.length > 0" class="compare-scroll" scroll-x>
         <view class="compare-table">
           <!-- 基础参数 -->
           <template v-if="activeTab === 'basic'">
@@ -226,7 +243,6 @@
           </template>
         </view>
       </scroll-view>
-    </template>
 
     <!-- 底部对比浮窗 -->
     <view
@@ -266,7 +282,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { compareApi } from '@/utils/request.js'
+import { compareApi, api } from '@/utils/request.js'
 import compareStore from '@/store/compare.js'
 
 // 状态
@@ -275,6 +291,7 @@ const loading = ref(false)
 const phones = ref([])
 const activeTab = ref('basic')
 const floatExpanded = ref(false)
+const statusBarHeight = ref(20)
 
 const tabs = [
   { key: 'basic', label: '基础' },
@@ -285,15 +302,53 @@ const tabs = [
 ]
 
 const emptySlots = computed(() => Math.max(0, 3 - phones.value.length))
+const showPhonePicker = ref(false)
+const allPhoneList = ref([])
+
+// 加载轻量级机型选择列表（仅 id、brand、name）
+async function loadAllPhones() {
+  try {
+    const list = await api.getPhoneSelectList()
+    allPhoneList.value = (list || []).map(p => ({
+      id: p.id,
+      name: p.name,
+      brand: p.brand,
+    }))
+  } catch (e) {
+    console.error('加载机型列表失败:', e)
+  }
+}
+
+// 选择机型
+function onPickPhone(item) {
+  console.log('选择机型:', item)
+  if (compareStore.isIn(item.id)) return
+  const result = compareStore.add({ id: item.id, name: item.name, brand: item.brand })
+  console.log('添加结果:', result)
+  if (result.ok) {
+    showPhonePicker.value = false
+    loadData()
+  } else {
+    uni.showToast({ title: result.msg, icon: 'none' })
+  }
+}
+
+// 获取状态栏高度（px 转 rpx，1px ≈ 2rpx）
+try {
+  const sysInfo = uni.getSystemInfoSync()
+  statusBarHeight.value = (sysInfo.statusBarHeight || 20) * 2
+} catch (e) { /* ignore */ }
 
 // 加载数据
 async function loadData() {
   const list = compareStore.listSync
+  console.log('loadData - 对比列表:', list)
   if (!list.length) return
   loading.value = true
   try {
     const ids = list.map(p => p.id)
     const res = await compareApi.get(ids)
+    console.log('loadData - 获取到数据:', res?.length, '条')
     phones.value = res || []
   } catch (e) {
     console.error('对比数据加载失败', e)
@@ -546,6 +601,7 @@ function goCompare() {
 
 onMounted(() => {
   loadData()
+  loadAllPhones()
 })
 
 // 每次页面显示时刷新对比数据（对比列表可能被详情页追加）
@@ -574,20 +630,27 @@ onShow(() => {
 
 // 导航栏
 .nav-bar {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  left: 0;
+  right: 0;
   z-index: 100;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
+  flex-direction: column;
   padding: 0 30rpx;
   background: rgba(10, 10, 10, 0.95);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid #1a1a1a;
 
-  .nav-left, .nav-right {
+  .nav-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 88rpx;
+  }
+
+  .nav-left {
     width: 80rpx;
+    flex-shrink: 0;
   }
 
   .nav-title {
@@ -598,17 +661,30 @@ onShow(() => {
     text-align: center;
   }
 
+  .nav-right {
+    width: 80rpx;
+    flex-shrink: 0;
+    height: 88rpx;
+  }
+
   .icon {
     font-size: 48rpx;
     color: #fff;
     line-height: 1;
   }
 
+  .nav-bottom {
+    display: flex;
+    justify-content: center;
+    padding-bottom: 16rpx;
+  }
+
   .clear-btn {
-    font-size: 28rpx;
-    color: #666;
-    float: right;
-    line-height: 88rpx;
+    font-size: 26rpx;
+    color: #4ade80;
+    padding: 8rpx 24rpx;
+    border: 1rpx solid #4ade80;
+    border-radius: 20rpx;
   }
 }
 
@@ -1013,5 +1089,88 @@ onShow(() => {
       margin-top: 8rpx;
     }
   }
+}
+
+// 选择机型弹窗
+.picker-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+}
+
+.picker-panel {
+  width: 100%;
+  height: 70vh;
+  max-height: 900rpx;
+  background: #111;
+  border-radius: 24rpx 24rpx 0 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 30rpx;
+  border-bottom: 1rpx solid #1a1a1a;
+
+  .picker-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .picker-close {
+    width: 48rpx;
+    height: 48rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28rpx;
+    color: #666;
+  }
+}
+
+.picker-list {
+  flex: 1;
+  height: 0;
+  padding: 0 30rpx;
+}
+
+.picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #1a1a1a;
+
+  &:active {
+    opacity: 0.7;
+  }
+
+  &.disabled {
+    opacity: 0.4;
+  }
+
+  .picker-phone-name {
+    font-size: 28rpx;
+    color: #fff;
+  }
+
+  .picker-tip {
+    font-size: 22rpx;
+    color: #4ade80;
+  }
+}
+
+.picker-empty {
+  text-align: center;
+  padding: 80rpx 0;
+  font-size: 26rpx;
+  color: #666;
 }
 </style>

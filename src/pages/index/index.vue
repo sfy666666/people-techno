@@ -165,7 +165,7 @@ export default {
       { id: 'charge', label: '充电 屏幕', icon: '⚡', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/charge' },
       { id: 'phone', label: '机型', icon: '📱', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/phone/list' },
       { id: 'cpu', label: '处理器性能', icon: '🧠', iconBg: 'rgba(255, 107, 53, 0.15)', path: '/pages/rank/benchmark' },
-      // { id: 'flash', label: '闪小白', icon: '⚙️', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/category/category', type: 'flash' }
+      { id: 'compare', label: '机型对比', icon: '⚖️', iconBg: 'rgba(74, 222, 128, 0.15)', path: '/pages/compare/compare' },
     ])
     const getPhoneName = (phone) => {
       if(phone.brand === 'Apple') return phone.name
