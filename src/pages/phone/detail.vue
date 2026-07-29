@@ -327,8 +327,8 @@ export default {
         loadDetail(phone.value.id)
       }
       if (options.name) {
-        const name = decodeURIComponent(options.name)
-        const brand = decodeURIComponent(options.brand)
+        const name = decodeURIComponent(options.name || '')
+        const brand = decodeURIComponent(options.brand || '')
         phone.value.name = name
         uni.setNavigationBarTitle({ title: brand + ' ' + name })
       }

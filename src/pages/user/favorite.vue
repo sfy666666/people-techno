@@ -120,7 +120,7 @@ export default {
       })
     },
     goDetail(item) {
-      uni.navigateTo({ url: `/pages/phone/detail?id=${item.phoneId}` })
+      uni.navigateTo({ url: `/pages/phone/detail?id=${item.phoneId}&name=${encodeURIComponent(item.name || '')}&brand=${encodeURIComponent(item.brand || '')}` })
     },
     goBack() {
       uni.navigateBack()

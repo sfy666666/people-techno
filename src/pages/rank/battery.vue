@@ -136,7 +136,7 @@ function onLoadMore() {
 // 跳转到详情页
 function goDetail(item) {
   uni.navigateTo({
-    url: `/pages/phone/detail?id=${item.id}&name=${encodeURIComponent(item.name)}`
+    url: `/pages/phone/detail?id=${item.id}&name=${encodeURIComponent(item.name)}&brand=${encodeURIComponent(item.brand || '')}`
   })
 }
 
