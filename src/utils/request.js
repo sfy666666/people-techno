@@ -1,12 +1,12 @@
-/**
+﻿/**
  * 百姓数码 - 全局请求封装
  * 所有 API 调用统一经过此文件
  */
 
 // API 基础地址（真机预览需改为电脑局域网IP）
-// const BASE_URL = 'http://localhost:8080'
+// const BASE_URL = 'http://192.168.1.36:8080'
 //外网映射地址  先执行命令开启外网映射才能访问 命令行：ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=60 -R 80:localhost:8080 serveo.net
-const BASE_URL = 'https://42800ff5188eec6b-122-234-78-103.serveousercontent.com'
+const BASE_URL = 'https://silent-unit-4zowu.trybore.com'
 
 
 // token 读取辅助（避免直接引用 store）
@@ -160,6 +160,10 @@ export const favoriteApi = {
   check: (phoneId) => request(`/api/app-user/favorite/check/${phoneId}`, {}, { needAuth: true, loading: false }),
   list: () => request('/api/app-user/favorite/list', {}, { needAuth: true, loading: false }),
   count: () => request('/api/app-user/favorite/count', {}, { needAuth: true, loading: false }),
+}
+
+export const compareApi = {
+  get: (ids) => request('/api/phone/compare', { ids: ids.join(',') }, { loading: false }),
 }
 
 export { BASE_URL }

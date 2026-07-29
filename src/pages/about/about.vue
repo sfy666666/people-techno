@@ -27,9 +27,9 @@
         <view class="stat-label">收藏机型</view>
       </view>
       <view class="stat-divider"></view>
-      <view class="stat-item">
-        <view class="stat-value">{{ stats.compared }}</view>
-        <view class="stat-label">对比记录</view>
+      <view class="stat-item" @tap="goCompare">
+        <view class="stat-value">{{ compareCount }}</view>
+        <view class="stat-label">{{ comparedLabel }}</view>
       </view>
       <view class="stat-divider"></view>
       <view class="stat-item" @tap="goHistory">
@@ -66,6 +66,7 @@
 <script>
 import { historyApi } from '@/utils/request.js'
 import { favoriteApi } from '@/utils/request.js'
+import compareStore from '@/store/compare.js'
 
 export default {
   data() {
@@ -74,6 +75,7 @@ export default {
       isLogin: false,
       userInfo: { nickname: '', username: '', avatar: '' },
       stats: { collected: 0, compared: 0, viewed: 0 },
+      compareCount: 0,
       menuList: [
         { id: 'collect', label: '我的收藏', icon: '⭐' },
         { id: 'history', label: '浏览历史', icon: '📜' },
@@ -90,6 +92,9 @@ export default {
       const name = this.userInfo.nickname || this.userInfo.username || ''
       return name ? name.charAt(0).toUpperCase() : '?'
     },
+    comparedLabel() {
+      return this.compareCount > 0 ? `${this.compareCount}款对比中` : '未开始'
+    },
   },
   onShow() {
     try {
@@ -97,6 +102,12 @@ export default {
       this.statusBarHeight = sysInfo.statusBarHeight || 20
     } catch (e) {}
     this.checkLogin()
+    this.compareCount = compareStore.listSync.length
+    try {
+      const sysInfo = uni.getSystemInfoSync()
+      this.statusBarHeight = sysInfo.statusBarHeight || 20
+    } catch (e) {}
+    this.compareCount = compareStore.listSync.length
   },
   methods: {
     checkLogin() {
@@ -135,6 +146,13 @@ export default {
         uni.navigateTo({ url: '/pages/user/login' })
       }
     },
+    goCompare() {
+      if (compareStore.listSync.length === 0) {
+        uni.showToast({ title: '请先在详情页添加对比机型', icon: 'none' })
+        return
+      }
+      uni.navigateTo({ url: '/pages/compare/compare' })
+    },
     onMenuTap(item) {
       if (item.id === 'history') {
         uni.navigateTo({ url: '/pages/user/history' })
@@ -144,10 +162,14 @@ export default {
         uni.navigateTo({ url: '/pages/user/favorite' })
         return
       }
-      // if (item.id === 'compare') {
-      //   uni.navigateTo({ url: '/pages/user/compare' })
-      //   return
-      // }
+      if (item.id === 'compare') {
+        if (compareStore.listSync.length === 0) {
+          uni.showToast({ title: '请先在详情页添加对比机型', icon: 'none' })
+          return
+        }
+        uni.navigateTo({ url: '/pages/compare/compare' })
+        return
+      }
       if (!this.isLogin) {
         uni.showToast({ title: '请先登录', icon: 'none' })
         setTimeout(() => uni.navigateTo({ url: '/pages/user/login' }), 500)

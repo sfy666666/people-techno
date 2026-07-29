@@ -122,6 +122,14 @@
         "navigationStyle": "custom",
         "backgroundColor": "#000000"
       }
+    },
+    {
+      "path": "pages/compare/compare",
+      "style": {
+        "navigationBarTitleText": "机型对比",
+        "navigationStyle": "custom",
+        "backgroundColor": "#000000"
+      }
     }
   ],
   "globalStyle": {

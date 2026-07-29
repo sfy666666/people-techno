@@ -163,6 +163,7 @@
 import { ref } from 'vue'
 import { onLoad, onPageScroll } from '@dcloudio/uni-app'
 import { api, historyApi, favoriteApi } from '../../utils/request.js'
+import compareStore from '../../store/compare.js'
 
 export default {
   setup() {
@@ -390,7 +391,14 @@ export default {
     }
 
     const onCompare = () => {
-      uni.showToast({ title: '对比功能开发中', icon: 'none' })
+      const p = phone.value
+      if (!p || !p.id) return
+      const result = compareStore.add({ id: p.id, name: p.name, brand: p.brand, coverImage: p.coverImage, bgColor: p.bgColor, price: p.price })
+      if (result.ok) {
+        uni.showToast({ title: '已加入对比', icon: 'success' })
+      } else {
+        uni.showToast({ title: result.msg, icon: 'none' })
+      }
     }
 
     const onBuy = () => {
