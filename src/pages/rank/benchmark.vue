@@ -15,7 +15,7 @@
     </view>
 
     <!-- 榜单列表 -->
-    <scroll-view scroll-y class="rank-list" :style="{ height: 'calc(100vh - ' + (navHeight + 90) + 'px)' }">
+    <scroll-view scroll-y class="rank-list" :style="{ height: 'calc(100vh - ' + (navHeight - 50) + 'px)' }">
       <view v-for="(item, index) in rankList" :key="item.id" @tap="goDetail(item)">
         <view class="rank-item">
           <!-- 排名数字 -->
